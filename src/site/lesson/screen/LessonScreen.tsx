@@ -146,7 +146,7 @@ export function LessonScreen({
     const progress = deviceProgress(course.id, lessonId, pages, course.lessons.length, onNotice)
     const saved = progress.get(course.id)[lessonId]?.save
     const engine = new LessonEngine(pages, siteLessonTypes, { drawable: canDrawPage, hasNext: !!nextLesson, saved })
-    return { progress, engine, pages, last: JSON.stringify(saved) }
+    return { progress, engine, pages: engine.docs, last: JSON.stringify(saved) }
   })
   // The course may be brought up to date meanwhile. The lesson goes on with the pages it began with.
   const { engine, pages: begun, progress: store } = player
@@ -671,7 +671,8 @@ export function LessonScreen({
             <Note words={words} saying={saying} link={link} />
           )}
           <TurnFoot turn={turn} bare />
-          {more && !words ? (
+          {/* The moves still to come keep their place under a picture, and there is nothing to go down to yet. */}
+          {more && !words && !(page?.kind === 'text' && turn?.next) ? (
             <button type="button" className="sx-lesson-down" aria-label="Go Down" data-testid="lesson-down" onClick={() => {
               const page = frame.current?.querySelector('.sx-lesson-stage[data-stand=here]')
               goesDown(page, (page?.clientHeight ?? 0) * 0.75)

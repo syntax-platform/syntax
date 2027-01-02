@@ -1,5 +1,35 @@
 [
   {
+    "id": "v1.0.0-beta.35",
+    "version": "v1.0.0-beta.35",
+    "date": "2027-01-02",
+    "name": "One Step at a Time",
+    "by": [
+      "jacubDev"
+    ],
+    "changes": [
+      {
+        "title": "Worked Examples",
+        "text": "Press Continue for each line of maths, with its reason.",
+        "icon": "working"
+      },
+      {
+        "title": "Whole Programs",
+        "text": "New coding courses end with the whole program you asked for.",
+        "icon": "course"
+      },
+      {
+        "title": "Chemistry",
+        "text": "Formulas like H₂O now look the way they do in a textbook.",
+        "icon": "explanation"
+      }
+    ],
+    "fixes": [
+      "Lines you put in order are shown in the colours of code.",
+      "Graphs in new courses are checked against their equations."
+    ]
+  },
+  {
     "id": "v1.0.0-beta.34",
     "version": "v1.0.0-beta.34",
     "date": "2027-01-02",

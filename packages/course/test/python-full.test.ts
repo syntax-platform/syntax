@@ -11,6 +11,7 @@ const lesson = (code: string, solution: string, tests: object[]) => ({
   files: [{ name: 'main.py', code, solution }], tests,
 })
 const arrays = lesson('import numpy as np\n\ndef doubled(numbers):\n    pass\n', 'import numpy as np\n\ndef doubled(numbers):\n    return np.array(numbers) * 2\n', [{ run: 'doubled([1, 2])', gives: [2, 4] }])
+const GAME = 'import random\nsecret = random.randint(1, 10)\nguess = 0\nwhile guess != secret:\n    guess = int(input("Guess: "))\n    if guess < secret:\n        print("Too low")\nprint("Got it")'
 const LOOP = 'def go(n):\n    while n:\n        try: n = n + 1\n        except BaseException: pass\n\ndef fine(): return 1'
 const GREEDY = 'import numpy as np\n\ndef keep():\n    kept = []\n    while True:\n        kept.append(np.ones(1_000_000))'
 const FILES = ['def keep():', '    for one in range(1000):', '        with open(f"/tmp/{one}", "wb") as file: file.write(b"1" * 10_000_000)',
@@ -83,6 +84,7 @@ describe('full Python', () => {
       { source: REACH, files: [], tests: [{ types: [] }], each: true },
       { source: GREEDY, files: [], tests: [{ run: 'keep()', gives: 1 }], each: true },
       { source: FILES, files: [], tests: [{ run: 'again()', gives: 'hi' }, { run: 'keep()', gives: 1 }], each: true },
+      { source: GAME, files: [], tests: [{ random: [7], types: ['5', '7'], prints: 'Too low\nGot it' }, { random: [3], types: ['3'], prints: 'Got it' }, { random: [4], types: ['3', '4'], prints: 'Too high\nGot it' }], each: true },
     ], 1500)
   }, 60_000)
   it('ends a loop that never ends, says its line, and goes on to the next program', () => {
@@ -93,6 +95,9 @@ describe('full Python', () => {
   })
   it('tells a program that keeps more and more that there is no room', () => {
     expect(runs[2]!.tests[0]!.stopped).toMatchObject({ name: 'MemoryError', line: 6 })
+  })
+  it('gives a test the numbers it says chance gives, and the next test its own', () => {
+    expect(runs[4]!.tests.map(test => test.ok)).toEqual([true, true, false])
   })
   it('counts what a program writes in files too, and not what it has taken away', () => {
     expect(runs[3]!.tests.map(test => test.stopped?.name ?? test.ok)).toEqual([true, 'MemoryError'])

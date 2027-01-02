@@ -1,6 +1,7 @@
 // The room the robot has in a lesson. It is there from the start, so nothing moves when the robot itself comes.
 import { lazy, Suspense, useEffect, useState } from 'react'
 import type { PageDoc } from '@syntax-platform/course'
+import { movesOf } from '@syntax-platform/course/parts/core/steps'
 import type { PageTurn } from '../../course/pageTypes'
 import { whenIdle } from '../../core/whenIdle'
 import type { RobotLife, RobotProps } from './Robot'
@@ -14,8 +15,9 @@ export const newLife = (): RobotLife => ({ met: false, row: 0, read: new Set(), 
 export function heardOf(page: PageDoc | undefined, key: string, turn: PageTurn | null): { page: PageDoc | undefined; turn: string } {
   if (!turn || !page) return { page, turn: key }
   if (!turn.came) return { page: undefined, turn: key }
-  const [from, to] = turn.came, input = page.input as { parts: readonly unknown[] }
-  return { page: { ...page, ...(from ? { before: undefined } : {}), input: { ...input, parts: input.parts.slice(from, to) } }, turn: `${key}/${to}` }
+  const [from, to] = turn.came, input = page.input as { parts?: readonly unknown[]; body?: string }
+  const now = input.parts ? { parts: input.parts.slice(from, to) } : { body: movesOf(input.body ?? '')?.slice(from, to).join('\n') }
+  return { page: { ...page, ...(from ? { before: undefined } : {}), input: { ...input, ...now } }, turn: `${key}/${to}` }
 }
 /** It is on its way here already (flight.ts), so nothing waits for a quiet moment. */
 const comesSoon = () => document.querySelector('.sx-robot-flies') !== null

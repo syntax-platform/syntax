@@ -7,13 +7,13 @@ The examples are on other topics on purpose. Write yours the same way, in your o
 ## The Core
 
 1. **The course has one job**, something real they build or work out: a playlist app, every question of a unit test on parabolas. Each lesson adds one piece to it.
-2. **Every question has its example.** Right before it, an explanation shows one whole example of exactly that step, one line for each move. The question asks the same with other numbers. Then one step is theirs while the rest stands there, and last all of it, alone.
+2. **Every question has its example.** Right before it, an explanation shows one whole example of exactly that step, from its start: its equations or program written out again, one line for each move with its reason beside it: `$x + 1 = 4$ (take $x$ from both sides)`. The question asks the same with other numbers, and its answer is another one too. Then one step is theirs while the rest stands there, and last all of it, alone.
 3. **The reason goes in the reply**, with that page's own numbers.
 
 ## How a Course Climbs
 
 - **Plan the chain first.** Each step says its "way" (shown, together or alone), what it "teaches", what it "uses", and "because": why it comes now. Whatever a step uses, a step before it taught.
-- **The goal is something you could watch them do**: "Make a playlist that counts its songs", not "Understand lists". Promise only what a lesson teaches.
+- **The goal is something you could watch them do**: "Make a playlist that counts its songs", not "Understand lists". The lessons teach all of it.
 - **What the grade before taught is never assumed.** Where it is first needed, an explanation shows it and a question does it together. No page says they know it.
 - **The last lesson is the goal**, alone, in a case they haven't seen.
 
@@ -51,10 +51,10 @@ It names three new things at once and shows none of them at work. Nobody could w
 
 ## Replies to an Answer
 
-Talk about what this person did, in one or two sentences, with the real values. After a wrong answer, show where it went wrong and let them find the rest. After a right one, say what decided it.
+Talk about what this person did, in one or two sentences, with the real values. After a wrong answer, show where it went wrong and what to try, never the answer. After a right one, say what decided it.
 
 - They put the vertex of $y = (x - 4)^2 - 3$ at $(-4, -3)$: "At $x = -4$ the bracket is $-8$, not zero. Which $x$ makes it zero?"
-- They typed `print(Hello)`: "Without quotes, Python looks for something called Hello, finds nothing, and stops."
+- They typed `print(Hello)`: "Without quotes, Python looks for something called Hello, finds nothing, and stops. What marks words as text?"
 
 Each wrong choice is a mistake people really make. Work it through and check it gives that answer before you write its reply.
 

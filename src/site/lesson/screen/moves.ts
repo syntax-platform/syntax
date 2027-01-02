@@ -112,7 +112,7 @@ export function goesDown(page: Element | null | undefined, by: number): void {
 
 export const USED = '.sx-plot-maths, .sx-pad, .sx-tiles-tray, .sx-order > .sx-code-room'
 /** The title of an output and its first line stay in sight. */
-const OUTPUT_SEEN = 84
+const OUTPUT_SEEN = 100
 const PHONE = '(max-width: 639px)'
 const LOW_PHONE = '(max-width: 639px) and (max-height: 600px)'
 export const coverable = (used: HTMLElement) => used.matches('.sx-plot-maths') && !matchMedia(LOW_PHONE).matches ? 0 : used.offsetHeight
@@ -121,7 +121,7 @@ export const coverable = (used: HTMLElement) => used.matches('.sx-plot-maths') &
 export const OVER_WITH = '.sx-plot-sliders'
 
 /** What an answer led to: the lamps it lit, and the place of what the program prints, which comes a moment after the reply. */
-const CAME = '.sx-circuit-lamp, .sx-gaps > .sx-code-room, [data-writes] .sx-console'
+const CAME = '.sx-circuit-lamp, .sx-gaps > .sx-code-room, .sx-order:has(> [data-done]) > .sx-code-room, [data-writes] .sx-console'
 /** What the learner has to change to get there. It stays in sight, whatever else would be shown. */
 const CHANGED = '.sx-circuit-switch, .sx-gaps .sx-space'
 /** The one wrong pair that the reply is about. */

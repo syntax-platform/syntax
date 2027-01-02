@@ -12,6 +12,16 @@ export const putInOrderFixes = {
 const Label = z.string().overwrite(label => label.replace(/^\s*\n|\s+$/g, '')).min(1, 'An item needs a label.').max(160, 'An item is at most 160 characters. A few words is best.')
 const ItemId = z.string().trim().min(1, 'Give this item an id.')
 
+const CALLS = /^(?:await\s+)?[\w.]+\(.*\);?$/
+const OPENS = /^(?:(?:for|while|if|elif|def|class|with|except)\s.+|else|try):$/
+const KEEPS = /^(?:(?:const|let|var)\s+)?[\w.[\]]+\s*[-+*/]?=(?!=)\s*\S.*$|^(?:return|import|from)\s+\S.*$|^(?:break|continue|pass|return);?$/
+/** The lines of a program sent as plain words are put between backticks, so that they are drawn, and spoken of, as code. */
+function programSaid<T extends { label: string }>(items: T[]): T[] {
+  const lines = items.map(({ label }) => label.trim())
+  const isCode = lines.every(line => CALLS.test(line) || OPENS.test(line) || KEEPS.test(line)) && lines.some(line => CALLS.test(line) || OPENS.test(line))
+  return isCode ? items.map(item => ({ ...item, label: `\`${item.label}\`` })) : items
+}
+
 function listed(parts: readonly string[]): string {
   if (parts.length <= 1) return parts[0] ?? ''
   if (parts.length === 2) return `${parts[0]} and ${parts[1]}`
@@ -24,7 +34,8 @@ export const putInOrderInput = z
     items: z
       .array(z.object({ id: ItemId, label: Label }).strict())
       .min(3, 'Give at least 3 items.')
-      .max(6, 'Give at most 6 items.'),
+      .max(6, 'Give at most 6 items.')
+      .overwrite(programSaid),
     why: z.string().max(400).optional(),
   })
   .strict()

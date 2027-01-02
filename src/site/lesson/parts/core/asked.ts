@@ -1,4 +1,5 @@
 // Parts what is asked from what is told, by punctuation alone, so it holds in any language.
+import { stepOf } from '@syntax-platform/course/parts/core/steps'
 import { plain } from '@syntax-platform/course/parts/core/text'
 
 export interface Asked { setting: string; ask: string; after: string }
@@ -68,4 +69,21 @@ export function askedOf(text: string): Asked {
   }
   const join = (part: typeof all) => part.reduce((said, { words, at }, i) => said + (i ? (at === part[i - 1]!.at ? ' ' : '\n') : '') + words, '')
   return { setting: join(all.slice(0, Math.max(0, from))), ask: join(all.slice(Math.max(0, from), to + 1)), after: join(all.slice(to + 1)) }
+}
+
+/** A question in the parts it was written in: its words, and a program or lines of maths that have lines of their own. Those
+ *  stand apart on the page too: run together, two equations are one wrong one, and a program loses its indents. */
+export function standingIn(text: string): { text: string; stands: boolean }[] {
+  const parts: { lines: string[]; stands: boolean }[] = []
+  let fence = ''
+  for (const line of text.split('\n')) {
+    const opens = fence ? '' : /^\s*(```+|~~~+)/.exec(line)?.[1] ?? ''
+    const stands = Boolean(fence || opens || stepOf(line))
+    const last = parts.at(-1)
+    if (last && (last.stands === stands || !line.trim())) last.lines.push(line)
+    else parts.push({ lines: [line], stands })
+    if (fence && line.trim() === fence) fence = ''
+    else if (opens) fence = opens
+  }
+  return parts.map(({ lines, stands }) => ({ text: lines.join('\n').replace(/^\s*\n|\s+$/g, ''), stands })).filter(part => part.text)
 }

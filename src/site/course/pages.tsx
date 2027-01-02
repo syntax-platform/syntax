@@ -8,6 +8,8 @@ import type { WinName } from '../lesson/wins/win'
 import { Above, Facts, Question, type AboveParts } from '../lesson/parts/core/Question'
 import { Rich } from '../lesson/parts/core/Rich'
 import { LessonWords } from '../lesson/parts/core/LessonWords'
+import { Worked } from '../lesson/parts/core/Worked'
+import { movesOf } from '@syntax-platform/course/parts/core/steps'
 import { plain } from '@syntax-platform/course/parts/core/text'
 import { AnswerTile, lineOf, rowsOf, type TileLook } from '../lesson/parts/core/AnswerTile'
 import { usePhone } from '../ui/useMedia'
@@ -60,6 +62,7 @@ export type { PageAnswer, PageContext } from './pageTypes'
 const BRIEF = 170
 
 function TextPage({ page, context }: { page: PageDoc; context: PageContext }) {
+  const phone = usePhone()
   /** Its case comes first, then the picture of it, then the rest. */
   const opens = page.kind === 'introduction' ? page.input as IntroductionInput : null
   const input: TextInput = opens ? { title: opens.title, body: introductionText(opens) } : page.input as TextInput
@@ -81,6 +84,8 @@ function TextPage({ page, context }: { page: PageDoc; context: PageContext }) {
     )
   }
   const body = input.body ?? ''
+  /** On a phone its picture stands over the moves, or each that comes would push it down. */
+  const worked = !opens && movesOf(body) !== null
   /** Its own graph stands beside the words, and so does the one they speak of. */
   const own = before.length === 1 && 'plot' in before[0]! ? before[0]!.plot : null
   const said = own ?? (before.length ? null : graphOfWords(`${wordsOf(page.before)}\n${body}`))
@@ -95,9 +100,9 @@ function TextPage({ page, context }: { page: PageDoc; context: PageContext }) {
       {title}
       {opens ? <div className="sx-page-text"><LessonWords text={opens.case} /></div> : null}
       {own ? null : before.map((item, i) => <Roomy key={i} item={item}><Content item={item} drawn={STILL} /></Roomy>)}
-      {opens ? picture : null}
-      <div className="sx-page-text"><LessonWords text={opens ? `${opens.what}\n\n${opens.course}` : body} /></div>
-      {opens ? null : picture}
+      {opens || (worked && phone) ? picture : null}
+      <div className="sx-page-text">{worked ? <Worked text={body} onTurn={context.onTurn} /> : <LessonWords text={opens ? `${opens.what}\n\n${opens.course}` : body} />}</div>
+      {opens || (worked && phone) ? null : picture}
     </div>
   )
 }

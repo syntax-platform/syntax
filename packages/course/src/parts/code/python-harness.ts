@@ -174,8 +174,13 @@ export const PYTHON_HARNESS = String.raw`(function (module, job, emit, late) {
     return said
   }
 
+  /** What chance gives in a test, in order, in place of the random module. */
+  function fixed(one, values) {
+    if (values && values.length) one.run(['import builtins', 'def lesson_chance(values, own):', '    class Chance:', '        n = 0', '        def next(self, *_, **__):', '            Chance.n += 1', '            return values[(Chance.n - 1) % len(values)]', '        def seed(self, *_): pass', '    Chance.randint = Chance.randrange = Chance.choice = Chance.random = Chance.uniform = Chance.next', '    chance = Chance()', '    def bring(name, *rest):', '        return chance if name == "random" else own(name, *rest)', '    builtins.__import__ = bring', 'lesson_chance(' + literal(values) + ', builtins.__import__)', 'del lesson_chance, builtins'].join('\n'))
+    return one
+  }
   // What is seen first is the program as its first test runs it, with that test's lines typed in.
-  var first = job.tests[0] || {}, main = python(first.types, true), began = given(job.source, first.when), stopped = main.run(began)
+  var first = job.tests[0] || {}, main = fixed(python(first.types, true), first.random), began = given(job.source, first.when), stopped = main.run(began)
   if (stopped) stopped = stop(stopped, began, '', first.types)
   var out = { printed: lines(main.all), more: main.more || main.all.split('\n').length > MAX_LINES + 1, stopped: stopped, tests: [] }
   if (stopped && (!job.each || /^(SyntaxError|IndentationError|TimeLimit|PrintLimit)$/.test(stopped.name))) return out
@@ -183,7 +188,7 @@ export const PYTHON_HARNESS = String.raw`(function (module, job, emit, late) {
   for (var i = 0; i < job.tests.length; i++) {
     var test = job.tests[i], gives = 'gives' in test && test.gives !== undefined
     var result = { ok: true, got: null, type: null, wanted: null, printed: null, stopped: null }
-    var one = i === 0 && !test.run ? main : python(test.types, false), source = given(job.source, test.when)
+    var one = i === 0 && !test.run ? main : fixed(python(test.types, false), test.random), source = given(job.source, test.when)
     var error = one === main ? stopped : one.run(source), before = null
     if (error && one !== main) error = stop(error, source, '', test.types)
     // It stopped after making its functions, so they can still be asked.

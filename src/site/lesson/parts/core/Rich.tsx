@@ -1,6 +1,7 @@
 // Draws rich text: words, maths (KaTeX), code.
 import type { ReactNode } from 'react'
 import katex, { type KatexOptions } from 'katex'
+import { chemistryDrawn } from '@syntax-platform/course/parts/core/chemistry'
 import { pieces } from '@syntax-platform/course/parts/core/text'
 
 /** Marks each letter that stands for a number, so it is seen before the sum is read: y on one colour, x on another, as on
@@ -22,7 +23,7 @@ const MARKING: KatexOptions = {
 export function drawnMaths(latex: string): string {
   let html = drawn.get(latex)
   if (html === undefined) {
-    html = katex.renderToString(latex, { ...MARKING, output: 'htmlAndMathml' })
+    html = katex.renderToString(chemistryDrawn(latex), { ...MARKING, output: 'htmlAndMathml' })
     if (drawn.size >= DRAWN_MOST) drawn.clear()
     drawn.set(latex, html)
   }
@@ -31,9 +32,12 @@ export function drawnMaths(latex: string): string {
 
 /** One piece of maths for the eye only. Whatever holds it must carry its name in words. */
 export function Tex({ latex }: { latex: string }) {
-  const html = markLetters(katex.renderToString(latex, { ...MARKING, output: 'html' }))
+  const html = markLetters(katex.renderToString(chemistryDrawn(latex), { ...MARKING, output: 'html' }))
   return <span className="sx-maths" aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }} />
 }
+
+/** What goes on after a formula with a hyphen stays with it: $y$-value. */
+const goesOn = (words: string, maths: boolean) => (maths ? words.replace(/^-(?=\p{L})/u, '-\u2060') : words)
 
 const UNIT = /(\d) (?=(?:[kcmµn]?m|[kmµ]?g|[mµ]?s|[kM]?Hz|°[CF]|[mk]?[JNWVA]|[kh]?Pa|m?[lL]|min|h|dB|km\/h|m\/s²?|%)(?![\p{L}\d]))/gu
 
@@ -95,7 +99,7 @@ export function Rich({ text, full, asks }: { text: string; full?: boolean; asks?
         if (piece.kind === 'stress') return <em key={i}>{keepNumbers(piece.body)}</em>
         if (piece.kind === 'term') return <dfn key={i} title={piece.definition} aria-label={`${piece.body}. ${piece.definition}`}>{piece.body}</dfn>
         if (piece.kind === 'code') return held(i, <Code key={i} before={wordsAt(i - 1)} after={wordsAt(i + 1)}>{piece.body}</Code>)
-        return <span key={i}>{keepNumbers(i > 0 && i - 1 === own ? piece.body.replace(/^[.,?!]?\s*/, '') : piece.body.slice(closing[i]!.length))}</span>
+        return <span key={i}>{keepNumbers(i > 0 && i - 1 === own ? piece.body.replace(/^[.,?!]?\s*/, '') : goesOn(piece.body.slice(closing[i]!.length), all[i - 1]?.kind === 'maths'))}</span>
       })}
     </>
   )

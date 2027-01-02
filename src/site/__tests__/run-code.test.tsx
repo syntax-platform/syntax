@@ -120,6 +120,21 @@ describe('a program that runs', () => {
     return { lesson, ...render(lesson) }
   }
 
+  it('brings the moves of a worked example one after another, and only then goes on', async () => {
+    openPages('worked', [{ id: 'a', kind: 'text', input: { title: 'Substitution', body: 'Both are $y$.\n\n$2x + 1 = x + 4$\n$x + 1 = 4$ (take $x$ from both sides)\n$x = 3$ (take 1 from both sides)\n\nThey cross at 3.' } }, { id: 'b', kind: 'text', input: { body: 'The page after.' } }])
+    const stage = () => document.querySelector('[data-stand=here]')!
+    const later = () => stage().querySelectorAll('[data-move=later]').length
+    await waitFor(() => expect(later()).toBe(3))
+    fireEvent.click(action())
+    await waitFor(() => expect(later()).toBe(2))
+    expect(stage().querySelector('[role=status]')?.textContent).toContain('from both sides')
+    fireEvent.click(action())
+    await waitFor(() => expect(later()).toBe(0))
+    expect(stage().textContent).toMatch(/They cross at\s3\./)
+    fireEvent.click(action())
+    await waitFor(() => expect(stage().textContent).toContain('The page after.'))
+  })
+
   it('brings the sentences one after another, with the light, and only then goes on', async () => {
     const { lesson, unmount } = openPages('said-turns', [loop('a', [{ say: 'First one.', on: 'print' }, { say: 'Second one.', on: 'range' }, { say: 'The name.' }]), { id: 'b', kind: 'text', input: { body: 'The page after.' } }])
     await waitFor(() => expect(litLines()).toEqual(['4']))

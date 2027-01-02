@@ -168,8 +168,10 @@
 .sx-lesson-said > .sx-lesson-said-body { margin-top: 4px; white-space: pre-line; font-size: var(--read); line-height: 1.42; text-wrap: balance; }
 /* A reply is a title and two lines over the button. What is longer ends in Expand, which covers the end of its last line, and
    opened it takes its room from the page above it, where nothing moves. */
-.sx-lesson-note .sx-lesson-said > .sx-lesson-said-body { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines, 2); overflow: hidden; }
-.sx-lesson-note [data-open] .sx-lesson-said-body { display: block; -webkit-line-clamp: none; text-wrap: pretty; }
+/* By its height and not by -webkit-line-clamp: Safari counts the lines inside a formula too, and puts its dots in it. */
+.sx-lesson-note .sx-lesson-said > .sx-lesson-said-body { max-height: calc(var(--lines, 2) * 1.42em + 4px); overflow: hidden; }
+.sx-lesson-said-body .katex { line-height: 1; }
+.sx-lesson-note [data-open] .sx-lesson-said > .sx-lesson-said-body { max-height: none; text-wrap: pretty; }
 .sx-lesson-note [data-open] > .sx-lesson-said { max-height: 42svh; overflow: hidden auto; overscroll-behavior: contain; }
 .sx-lesson-more-words { position: relative; display: block; margin: 0 auto -8px; padding: 6px 12px; border: 0; background: none; color: var(--shelf-ink); font: inherit; font-size: var(--read); line-height: 1.42; font-weight: 700; cursor: pointer; }
 .sx-lesson-more-words::after { content: ''; position: absolute; inset: 50% 0 auto; height: 44px; transform: translateY(-50%); }

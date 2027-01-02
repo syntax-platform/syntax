@@ -25,7 +25,7 @@ JavaScript, Java and SQL climb the same way: output and values first, then choos
 - **A reply traces only the lines the answer turns on**, with their real values: "`age` is 15, so `age >= 16` is false, and the `else` line runs."
 - **Show the real error message**, the line it points to, and the smallest change that fixes it.
 - **Names in code are words from the job**: `songs`, `price`, `score`.
-- **A beginner writes whole programs**, with no `def` or `return` until a page has shown a function working. Test by what's typed and what it prints: `{"types": ["4", "7"], "prints": "Too low\nCorrect"}`.
+- **A beginner writes whole programs**, with no `def` or `return` until a page has shown a function working. Test by what's typed, what chance gives and what it prints: `{"types": ["Sam", "Lee"], "random": [4, 6], "prints": "Sam rolls 4\nLee rolls 6"}`. A program keeps its `random`: the test says the numbers.
 - **A random number can't be tested.** Put it in "above", as `secret = 7`.
 - **Programs stay short**, under about 8 lines early on.
 

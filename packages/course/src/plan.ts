@@ -14,11 +14,12 @@ import { mendedPuzzle, withoutClues } from './lesson-types/solve-clues.js'
 import type { LessonTypes } from './lesson-types.js'
 import { isLevel, LEVELS, type Level } from './level.js'
 import { courseNameProblem } from './names.js'
-import { dollarsSaid, moneySaid } from './money.js'
+import { dollarsSaid, hasCode, moneySaid } from './money.js'
 import { closedType, type OpenSubject } from './course-types.js'
+import { linesNotDrawn, linesPutRight } from './figures/lines-drawn.js'
 import { shelfOf, subtypeIn, subtypeOf } from './subjects.js'
 import { lookFor } from './icons.js'
-import { EXPERIENCES, lengthProblems, LENGTHS, type Length } from './first-questions.js'
+import { EXPERIENCES, LENGTH, lengthProblems, LENGTHS, type Length } from './first-questions.js'
 import { GOES_ON_FIELDS } from './goes-on.js'
 import { ALL_OFFERED, ALONE, LESSON_TYPES, somethingToMake, wordsFor, type Offers } from './offered.js'
 import { WORK_LANGUAGES } from './languages/index.js'
@@ -30,7 +31,7 @@ import { equationsInWords } from './parts/core/steps.js'
 import { askedOn, askedTooLong, QUESTION, questionJoined } from './question.js'
 import { inEnglish, proseOf, saidIn, TELLING, wordCount } from './said.js'
 import { codeMended } from './code-mend.js'
-import { mendsLine, withoutNextStep } from './replies.js'
+import { mendsLine, repliesOn, withoutNextStep } from './replies.js'
 
 export { EXAMPLE_LESSONS }
 export * from './example-pages.js'
@@ -226,7 +227,8 @@ const CANNOT_WATCH = /^(?:understand|know|learn|be (?:aware|familiar)|appreciate
 export const planFixes = {
   'plan-too-long': `Keep the first ${PLAN_LESSONS} at most, and put the rest in "units" in teaching order. Keep the goal of the whole course.`,
   'plan-empty': 'Add it, as the first answer showed.',
-  'plan-learn': 'Send "learn": the 3 to 5 lines of what they will learn that you showed them, as they agreed to them. If you showed none, the ones you would have shown. Syntax makes the page of them.',
+  'plan-learn': 'Send "learn": the lines of what they will learn that you showed them, as they agreed to them. If you showed none, the ones you would have shown. Syntax makes the page of them.',
+  'plan-learn-fits': 'Say it in one bullet a lesson, which together still make all of what they asked for, from its start to its end. Only what goes further than they asked waits in "later": tell the person so in one line.',
   'plan-description': `One short line, at most ${DESCRIPTION_LETTERS} letters: what they will be able to do, in words somebody who has not learned it yet understands. "Graph any quadratic, and find its highest or lowest point."`,
   'plan-name': '2 to 5 words, at most 32 letters, no colon, with the subject by its own word. Say what they will learn, with some life in it: "Repeating Code", "How Atoms Bond", "Graphs That Curve". Never a riddle.',
   'plan-empty-lesson': 'Leave it out, or name it after what the learner does in it. The first lesson already teaches something.',
@@ -242,7 +244,7 @@ export const planFixes = {
   'plan-uses-untaught': 'Add a step before it that teaches it: "shown", then "together". What the grade before taught too: never assume it.',
   'plan-no-from': 'Send "from": what the grade before taught that this course needs: "Grade 9: plotting points, slope, y = mx + b." Each of them is shown once and done together where it is first needed, and never said to be known.',
   'plan-goal-vague': 'Make "goal" a question their unit test would ask, with its numbers: "Write the equation of $y = x^2$ moved 3 left and 4 down."',
-  'plan-no-job': 'Send "job": the one thing the whole course builds or works out, in one sentence: "A playlist app that keeps, counts and plays songs."',
+  'plan-no-job': 'Send "job": the one thing the whole course builds or works out, all of what they asked for, in one sentence from its start to where it stops: "A playlist app that shuffles the songs at random, plays them one after another, and stops after the last."',
 } as const
 type PlanCode = keyof typeof planFixes
 
@@ -293,6 +295,9 @@ export function checkPlan(input: PlanInput, taken: readonly { id: string; name: 
   if (!taken.length && !input.description?.trim()) add('description', 'plan-description', 'This plan has no "description".')
   else if (!taken.length && input.description!.length > DESCRIPTION_LETTERS) add('description', 'plan-description', `"description" is ${input.description!.length} letters long.`)
   if (!taken.length && (input.learn?.length ?? 0) < 2) add('learn', 'plan-learn', 'This plan does not say what they will learn.')
+  else if (!taken.length && input.length && LENGTH[input.length].parts === 1 && input.learn!.length > LENGTH[input.length].lessons[1]) {
+    add('learn', 'plan-learn-fits', `${LENGTH[input.length].name} is ${LENGTH[input.length].lessons[1]} lessons at most, and "learn" promises ${input.learn!.length} things.`)
+  }
 
   const ids = new Set(taken.map(lesson => lesson.id))
   const names = new Set(taken.map(lesson => lesson.name.toLowerCase()))
@@ -526,14 +531,30 @@ const isCode = (text: string) => text.split('\n').filter(line => line.trim()).ev
 export const linesInWords = (said: string) => said.includes('\\n')
   ? said.split(/(`+[^`]*`+|\$[^$\n]*\$|\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|"[^"\n]*")/).map((part, n) => (n % 2 ? part : part.replace(/\\n/g, '\n'))).join('')
   : said
-/** The words of a page with their typed \n made new lines: prompt, body, teach, why, and what notes say. */
+/** Every field of words on a page, wherever it stands: in a choice, a reply to a mistake, a hole, a hint of a test. */
+const WORDS = new Set(['title', 'prompt', 'body', 'teach', 'why', 'whyRight', 'hint', 'hints', 'say', 'label', 'step', 'after', 'point', 'left', 'right', 'case', 'what', 'course'])
+const KEPT_MARKS = /(`+[^`]*`+|\$[^$\n]*\$|\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|"[^"\n]*")/
+/** "a **variable**—a named box" is "a **variable**, a named box": no long dash is shown. Maths, code and quotes keep theirs. */
+export const withoutDashes = (said: string) => /[\u2014\u2015]| \u2013 /.test(said)
+  ? said.split(KEPT_MARKS).map((part, n) => (n % 2 ? part : part.replace(/\s*[\u2014\u2015]\s*| \u2013 /g, ', ').replace(/,\s*([,.;:!?])/g, '$1').replace(n ? /$^/ : /^, /, ''))).join('')
+  : said
+/** The words of a page with their typed \n made new lines and no long dash. Code, answers and what a program prints stay as they are. */
 function proseLines(sent: unknown): unknown {
-  const input = (sent as Loose)?.input
-  if (!input || typeof input !== 'object') return sent
-  const mended: Loose = { ...input }
-  for (const field of ['prompt', 'body', 'teach', 'why']) if (typeof mended[field] === 'string') mended[field] = linesInWords(mended[field])
-  if (Array.isArray(mended.notes)) mended.notes = mended.notes.map((note: Loose) => (typeof note?.say === 'string' ? { ...note, say: linesInWords(note.say) } : note))
-  return { ...(sent as Loose), input: mended }
+  if (!sent || typeof sent !== 'object') return sent
+  // Beside code a choice may be what the program prints, dash and all.
+  const printed = hasCode(JSON.stringify(sent)) ? new Set(['label', 'left', 'right']) : new Set()
+  const walk = (value: unknown, name: string): unknown => {
+    if (typeof value === 'string') return !WORDS.has(name) ? value : printed.has(name) ? linesInWords(value) : withoutDashes(linesInWords(value))
+    if (Array.isArray(value)) return value.map(one => walk(one, name))
+    if (!value || typeof value !== 'object') return value
+    return Object.fromEntries(Object.entries(value).map(([key, one]) => [key, walk(one, key)]))
+  }
+  const page = sent as Loose
+  return {
+    ...page,
+    ...(page.input && typeof page.input === 'object' ? { input: walk(page.input, '') } : {}),
+    ...(Array.isArray(page.before) ? { before: page.before.map((part: Loose) => (typeof part?.text === 'string' ? { ...part, text: withoutDashes(part.text) } : part)) } : {}),
+  }
 }
 /** A program that stands in an explanation without its marks is put in them. One line of it may be a sentence, so two or more. */
 const programMarked = (said: string, language: string) => said.includes('```') ? said : said.split(/\n{2,}/)
@@ -599,7 +620,7 @@ export function tidyPages(sent: unknown, topic = ''): unknown {
     if (!page?.input || typeof page.input !== 'object' || !('before' in page.input) || (page.kind === 'keypad' && besideSlot(page.input.before))) return laidOut(page)
     const { before, ...input } = page.input
     return laidOut({ ...page, before: page.before ?? before, input })
-  }).map(proseLines).map(page => codeShown(page, topic))
+  }).map(linesPutRight).map(proseLines).map(page => codeShown(page, topic))
   let slid = false
   /** Sliding until the number shows is watching. Once is right; after that the results wait for Check, so it is worked out. */
   const covered = (input: unknown) => {
@@ -775,17 +796,18 @@ export function howToMend(problems: readonly { at: string }[], lesson?: { id: st
 
 export const lessonFixes = {
   'lesson-short': `Show a worked example and let them try it. A write-code exercise with an explanation in "teach" can stand alone. Otherwise the first lesson needs at least ${OPENING_PAGES.least} pages, later lessons at least ${LESSON_PAGES.least}.`,
-  'telling-long': 'Keep what the next question needs. Show one small example as lines of maths or code, which are not counted. Leave the rest out, or give it a page of its own.',
+  'telling-long': 'Keep what the next question needs. Show one small example as lines of maths or code, which are not counted. Give the rest a page of its own.',
   'says-nothing': 'Start from one small case with real numbers or a real line of code. Say what it shows, then give the thing its name.',
   'to-the-writer': 'Write only what the learner reads, and speak to them as "you". Nothing about the lesson, its questions or how to explain.',
   'maths-in-words': 'Say what is done in one sentence. Then put every step on a line of its own, with the part that changes in \\mark{}, like this:\n\nYou know what $p$ equals, so put that in its place.\n\n$p = c + 2$\n$\\mark{p} + 3c = 10$\n$\\mark{(c + 2)} + 3c = 10$\n$4c = 8$\n$c = 2$\n\nA line may end with a short note in round brackets.',
   'code-answer-shown': 'Use a different worked example. Leave the change requested in the prompt for the learner to make.',
   'workspace-not-alone': 'Send the workspace as the only page of its lesson, with the explaining in its "teach". What the other pages do goes in a lesson before it.',
   'not-explained': 'Show one worked step and explain why it works. Put it before a question that needs an unfamiliar method, or after a prediction the learner can already make.',
+  'word-unexplained': 'Say it in words they know, as "gets $x$ by itself", or show what it means on an earlier page, with the word in bold.',
   'many-new-words': 'Keep the word this page is about. Take the others out of it, and give each to the page where it is first used, with its meaning in a short sentence before the question.',
   'says-several': 'This page says several things. Give each its own page, in order, with --- on a line of its own between them, and give each idea room to be explained. A page that says one thing stays one page.',
-  'tells-more': 'Leave a text page out, or make it a page to do. A lesson needs at least as many pages to do as pages to read, and never more than three told pages in a row.',
-  'lesson-long': 'Cut what the next lesson does not need, or plan a second lesson for the rest with plan_course.',
+  'tells-more': 'Add a page to do after one of them, "new": true: a question on what the page before it just showed. Keep every explanation. A lesson needs at least as many pages to do as pages to read, and never more than three told pages in a row.',
+  'lesson-long': 'Say each page in fewer words, and join pages that make the same move. Keep every step of the plan: nothing it asked for is left out.',
   'function-unseen': 'Ask for a whole program instead, without `def` or `return`. Put what is given in "above", such as secret = 7, and test what is typed and printed: {"types": ["4", "7"], "prints": "Too low\nCorrect"}. Or show a function working on a page before this one, and say what it does.',
   'only-picks': craftFixes['only-picks'],
   'mostly-picks': 'Send this page whole as another lesson type, on which the learner makes the answer: {makes}.',
@@ -812,10 +834,12 @@ export const lessonFixes = {
   'same-reason': 'Say why this answer is right, with what stands on this page.',
   'clues-in-english': 'Syntax reads and writes clues in English only. Send this page whole as another lesson type: {asks}.',
   'nothing-to-see': 'Say in words what it would show. The only figures a page can hold are code and bars.',
+  'lines-not-drawn': 'Draw the lines the page names: put their formulas in "curves", one curve for each line.',
   'no-graph': 'Put the lines above the question where they have worked out the place, and ask what it means there: "before": [{"plot": {"x": {"min": 0, "max": 10, "label": "x"}, "y": {"min": 0, "max": 10, "label": "y"}, "curves": [{"name": "a", "formula": "x + 1", "label": "First", "color": "blue"}, {"name": "b", "formula": "2x - 1", "label": "Second", "color": "orange"}]}}]. Use the lesson\'s own lines.',
-  'input-unseen': 'Show a program with `input()` on a page before this one, and what happens when it runs: "The program stops and waits. You type 5, and `guess` holds the text \"5\"." Then ask.',
+  'indent-unsaid': 'Say it on this page in one sentence, outside any hint: the lines pushed in under the colon are the ones it runs, and Python needs the spaces to know where they end.',
+  'input-unseen':'Show a program with `input()` on a page before this one, and what happens when it runs: "The program stops and waits. You type 5, and `guess` holds the text \"5\"." Then ask.',
   'course-page': 'Begin the course with an introduction: {"kind": "introduction", "title", "case", "what", "course"}, with its picture in "before". It asks nothing. The first thing to do comes after it.',
-  'two-new-in-code': 'Bring one new thing on this page, and the other on a page of its own after it.',
+  'two-new-in-code': 'Bring one new thing on this page. For the other, add two pages after it: an explanation that shows it at work, and a question on it: "at": the next page, "new": true.',
   'asked-before-shown': 'Add an explanation before it that shows a whole example of exactly this, one line for each move: "at": this page, "new": true. Keep this page as it is.',
   'alone-too-soon': 'Keep this program whole, and take nothing out of it. Add a page before it where they write only that part, with the rest of the program there: {"at": this page, "new": true, "kind": "run-code", "code": the program with that part as ___, "holes": [{"answer": that part}]}.',
 } as const
@@ -823,7 +847,7 @@ type LessonCode = keyof typeof lessonFixes
 
 /** Of the checks on teaching, those that say a page is wrong or cannot be finished. */
 const WRONG: ReadonlySet<string> = new Set(['workspace-not-alone', 'not-asked-for', 'goal-unsaid', 'not-drawn', 'pairs-overlap', 'idle-line', 'which-first', 'clues-in-english', 'nothing-to-see',
-  'part-not-there', 'mark-not-there', 'code-not-shown', 'not-on-the-page', 'nothing-to-do', 'false-sum', 'wrong-reply', 'python-error', 'not-code', 'drawing-wrong', 'picture-claim', 'picture-false', 'kind-not-offered', 'introduction-place', 'orders-steps'] satisfies (LessonCode | keyof typeof craftFixes | 'introduction-place')[])
+  'part-not-there', 'mark-not-there', 'code-not-shown', 'not-on-the-page', 'nothing-to-do', 'false-sum', 'wrong-reply', 'python-error', 'not-code', 'drawing-wrong', 'picture-claim', 'picture-false', 'kind-not-offered', 'introduction-place', 'orders-steps', 'lines-not-drawn'] satisfies (LessonCode | keyof typeof craftFixes | 'introduction-place')[])
 /** A lesson would be better without this fault, and a learner gets through it all the same. */
 export const isOnlyTeaching = (code = '') => (code in lessonFixes || code in craftFixes) && !WRONG.has(code)
 
@@ -832,7 +856,7 @@ const makesFunction = (page: PageDoc) => /\bdef \w+\(|\bfunction \w+\(/.test(JSO
 /** Words a subject's writers use without noticing. Only ones that mean little else, so an ordinary sentence never trips. */
 const SPECIAL: Partial<Record<string, string>> = {
   coding: `algorithm, API, argument, array, assignment operator, asynchronous, boolean, bytecode, callback, class, compile, compiler, compiled, concatenate, concatenation, conditional, constructor, data type, debug, declaration, declare, dependency, encapsulation, exception, execute, expression, float, floating-point, framework, function, garbage collection, generic, IDE, immutable, increment, index, inheritance, initialize, initialise, instance, instantiate, integer, interface, iterate, iteration, JDK, JRE, JVM, keyword, literal, loop, method, modifier, mutable, namespace, nested, null, object-oriented, operator, overload, override, package, parameter, parse, pointer, polymorphism, primitive, recursion, reference type, repository, runtime, scope, script, SDK, statement, static, string, terminal, tuple, variable, whitespace`,
-  maths: `asymptote, coefficient, constant term, denominator, derivative, discriminant, domain, factorise, factorize, hypotenuse, integral, integer, inverse, irrational, linear, logarithm, numerator, parabola, perpendicular, polynomial, quadratic, quotient, radian, radical, range, reciprocal, scalar, standard deviation, theorem, trinomial, vector, vertex, vertices, y-intercept, x-intercept`,
+  maths: `asymptote, coefficient, constant term, denominator, derivative, discriminant, domain, eliminate, factorise, factorize, gradient, hypotenuse, integral, integer, intercept, inverse, irrational, isolate, linear, logarithm, numerator, parabola, perpendicular, polynomial, quadratic, quotient, radian, radical, range, reciprocal, scalar, slope, standard deviation, substitute, theorem, trinomial, vector, vertex, vertices`,
   science: `activation energy, aerobic, anaerobic, ATP, NADPH, NADP, catalyst, chlorophyll, chloroplast, covalent, diffusion, electronegativity, enzyme, equilibrium, glucose, homeostasis, inertia, ion, ionic, isotope, meiosis, mitochondria, mitosis, molecule, momentum, organelle, osmosis, oxidation, photolysis, photon, polymer, reactant, reagent, stomata, stroma, substrate, thylakoid, transpiration, turgor, valence, vector, voltage, xylem, phloem`,
   history: `annex, annexed, annexation, armistice, autocracy, blockade, bourgeoisie, coalition, colonialism, communism, conscription, coup, diplomacy, embargo, fascism, hegemony, ideology, imperialism, inflation, mandate, militarism, mobilise, mobilize, mobilisation, mobilization, nationalism, nationalist, neutrality, proletariat, propaganda, protectorate, ratify, reparations, secession, socialism, sovereignty, successor state, suffrage, tariff, ultimatum`,
   language: `accusative, adjective, adverb, article, clause, conjugate, conjugation, conjunction, dative, declension, gerund, imperative, imperfect, infinitive, intransitive, noun, participle, plural, possessive, predicate, preposition, preterite, pronoun, reflexive, singular, subjunctive, tense, transitive`,
@@ -841,7 +865,7 @@ const specialOf = (subject: string) => (SPECIAL[subject] ?? '').split(',').map(w
 /** Special words that a level brings along, so that nobody at university is told what a denominator is. */
 const BROUGHT: Partial<Record<string, string>> = {
   coding: 'argument, array, boolean, class, debug, declare, float, function, increment, index, integer, loop, method, parameter, print, script, statement, string, terminal, variable, whitespace',
-  maths: 'coefficient, denominator, domain, factorise, factorize, hypotenuse, integer, linear, numerator, perpendicular, quadratic, quotient, range, reciprocal, x-intercept, y-intercept',
+  maths: 'coefficient, denominator, domain, factorise, factorize, hypotenuse, integer, linear, numerator, perpendicular, quadratic, quotient, range, reciprocal',
   science: 'chlorophyll, glucose, molecule, voltage', history: 'inflation, propaganda', language: 'adjective, adverb, noun, plural, singular, tense, preposition',
 }
 /** Code is new to most people at any school, so only the words of somebody who writes it already count there. */
@@ -865,6 +889,11 @@ const IN_CODE = /^(?:True|False|None|true|false|null|def|return|if|elif|else|for
 export const saysKnown = (learner = '') => learner.split(/[.;,!?]|\bbut\b/i)
   .filter(clause => !/\b(?:never|not|no|nothing|none|new to|without|n't)\b|n't\b/i.test(clause))
   .flatMap(clause => clause.match(/[\p{L}\p{N}][\p{L}\p{N}'-]*/gu) ?? [])
+/** "Eliminates" and "elimination" are one word; "range" and "ranger" are two. */
+const sameWord = (one: string, other: string) => {
+  const [a, b] = [root(one), root(other)]
+  return a === b || (Math.min(a.length, b.length) >= 6 && (a.startsWith(b) || b.startsWith(a)))
+}
 const root = (word: string) => word.toLowerCase().replace(/(?:isation|ization|ations?|ations|ism|ist|ised|ized|ise|ize|ing|ed|er|es|s|e|y|ion)$/, '')
 
 /** The pages where a learner writes some of it. Subjects not named here have other ways to be done by hand. */
@@ -935,6 +964,10 @@ const LINES_MEET = /\bpoints? of intersection\b|\bintersect(?:s|ion)?\b|\blines?
 const CLOSING_WORDS = 30
 /** An equation with both x and y in it: the line the words are about. */
 const LINE_EQUATION = /\by\s*=[^"$,;]*\bx\b|\bx\s*[-+]\s*[\d.]*\s*y\s*=|\d\s*x\s*[-+]\s*[\d.]*\s*y\s*=/
+/** A line ending in a colon with a line pushed in under it. */
+const BLOCK = /:[ \t]*(?:#.*)?\n[ \t]+\S/
+/** Words that say why lines are pushed in. */
+const PUSHED_IN = /\bindent|\bspaces\b|\bpushed in\b|\bpush(?:es|ed)? (?:it|them|the lines?|lines?) in\b|\bcolon\b|\blines? (?:under|below) (?:it|the)\b/i
 /** Every program a page shows or wants, and the code in its words. */
 const programsOn = (page: PageDoc) => {
   const input = (page.input ?? {}) as Record<string, unknown>
@@ -954,7 +987,23 @@ const ideasIn = (code: string) => {
   // int(input()) reads a number: one idea.
   const reads = /\b(?:int|float)\s*\(\s*input\s*\(/.test(code)
   const words = [...calls.filter(call => !(reads && ['int', 'float'].includes(call))), ...[...code.matchAll(/^\s*(if|elif|else|for|while|def|return|import)\b/gm)].map(([, word]) => word!)]
-  return words.map(ideaOf).filter((idea): idea is string => !!idea)
+  return [...words.map(ideaOf), ...nestedIn(code)].filter((idea): idea is string => !!idea)
+}
+/** A check or loop inside a check or loop is an idea of its own: each part was seen, and never the one inside the other. */
+function nestedIn(code: string): string[] {
+  const named = (word: string) => (['for', 'while'].includes(word) ? 'a loop' : ['if', 'elif', 'else'].includes(word) ? 'an `if`' : '')
+  /** The blocks the line stands in, outermost first. */
+  let open: { depth: number; idea: string }[] = []
+  return code.split('\n').flatMap(line => {
+    if (!line.trim()) return []
+    const depth = /^\s*/.exec(line)![0].length
+    open = open.filter(one => one.depth < depth)
+    const header = /^\s*(if|elif|else|for|while|def|class)\b/.exec(line)?.[1]
+    if (!header) return []
+    const outer = open.at(-1)?.idea
+    open.push({ depth, idea: named(header) })
+    return named(header) && outer ? [`${named(header)} inside ${outer}`] : []
+  })
 }
 
 export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null, lesson: LessonDoc, extra: readonly PlannedWord[] = [], offers: Offers = ALL_OFFERED): Problem[] {
@@ -1104,12 +1153,21 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
     const lines = pages.map(page => LINES_MEET.exec(proseOf(saidIn(page)))?.[0]).find(Boolean)
     if (lines) add(null, 'no-graph', `This lesson says "${lines}", and no page shows the lines.`)
   }
+  if (plan.subject === 'maths') pages.forEach((page, n) => {
+    const wrong = linesNotDrawn(page)
+    if (wrong) add(n, 'lines-not-drawn', wrong)
+  })
   if (plan.subject === 'coding') {
     const earlier = (course?.lessons ?? []).filter(one => one.id !== lesson.id).flatMap(one => one.pages)
     const first = [...earlier, ...pages].findIndex(page => /\binput\s*\(/.test(programsOn(page)))
     const page = first - earlier.length
     const told = page >= 0 && /\binput\b/.test([codeExplanation(pages[page]!), ...(pages[page]!.before ?? []).map(part => ('text' in part ? part.text : ''))].join('\n'))
     if (page >= 0 && !told && !isReading(pages[page]!) && pages[page]!.kind !== 'read-code') add(page, 'input-unseen', 'This asks about `input()`, and no page before it shows what `input()` does. Nobody can guess that it waits, or that it gives text.')
+    // Lines pushed in under a colon are said where they first come, in the page's own words: a hint is read only after a mistake.
+    const blocked = [...earlier, ...pages].findIndex(page => page.kind !== 'introduction' && BLOCK.test(programsOn(page)))
+    const opens = blocked - earlier.length
+    const words = opens >= 0 ? [codeExplanation(pages[opens]!), ...(pages[opens]!.before ?? []).map(part => ('text' in part ? part.text : '')), String((pages[opens]!.input as { body?: unknown; prompt?: unknown }).body ?? ''), String((pages[opens]!.input as { prompt?: unknown }).prompt ?? ''), ...(((pages[opens]!.input as { notes?: { say?: unknown }[] }).notes ?? []).map(note => String(note?.say ?? '')))].join('\n').replace(/```[\s\S]*?```/g, '') : ''
+    if (opens >= 0 && !PUSHED_IN.test(words)) add(opens, 'indent-unsaid', 'This is the first program with lines pushed in under a line that ends in a colon, and the page does not say why they are pushed in.')
   }
   // A course opens on its introduction, unless it is one workspace or one guided program.
   if (opening && !alone && !guided && pages[0]!.kind !== 'introduction') add(0, 'course-page', 'The course begins without its introduction, so nobody knows yet what it is about or where it goes.')
@@ -1130,7 +1188,9 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
     const done = new Set(before.filter(page => !reads(page)).flatMap(ideas))
     pages.forEach((page, n) => {
       if (page.kind === 'introduction') return
-      const fresh = ideas(page).filter(idea => !seen.has(idea))
+      const unseen = ideas(page).filter(idea => !seen.has(idea))
+      // A part met inside another for the first time is one new thing, not two.
+      const fresh = unseen.filter(idea => !idea.includes(' inside ') || !unseen.some(part => !part.includes(' inside ') && idea.includes(part)))
       if (fresh.length > 1) add(n, 'two-new-in-code', `This page brings ${fresh.join(' and ')} at once.`)
       // A guided program explains itself on its own page.
       else if (fresh.length && !reads(page) && !wordCount(codeExplanation(page))) add(n, 'asked-before-shown', `This asks about ${fresh[0]}, and no page before shows it.`)
@@ -1158,6 +1218,24 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
       if (makesFunction(page) && !before.some(makesFunction) && !/\bdef\b|\bfunction\b/.test(codeExplanation(page))) add(n, 'function-unseen', 'They have to finish a function here, and no page before it has shown one.')
     })
   }
+  const wordsOf = (text: string) => text.match(/\p{L}+/gu) ?? []
+  const named = [...fine, ...(course?.lessons ?? []).filter(one => one.id !== lesson.id).flatMap(one => one.pages.flatMap(boldIn))].flatMap(wordsOf)
+  const unsaid = specialOf(plan.subject).filter(word => !named.some(one => sameWord(one, word)))
+  pages.forEach((page, n) => {
+    // The introduction says what the subject is, in the words of its case.
+    if (page.kind === 'introduction') return void named.push(...wordsOf(saidIn(page)))
+    named.push(...boldIn(page).flatMap(wordsOf))
+    const prose = proseOf([saidIn(page), ...repliesOn(page).map(({ text }) => text)].join('\n'))
+    const words = wordsOf(prose)
+    const said = (word: string) => {
+      const forms = new RegExp(`^${word.replace(/e$/, '').replace(/[\s-]+/g, '[\\s-]')}(?:e|es|ed|s|ing|ion|ions)?$`, 'i')
+      return /[\s-]/.test(word) ? prose.match(new RegExp(forms.source.slice(1, -1).replace(/^/, '\\b') + '\\b', 'i'))?.[0] : words.find(one => forms.test(one))
+    }
+    const used = unsaid.find(word => !named.some(one => sameWord(one, word)) && said(word))
+    if (!used) return
+    add(n, 'word-unexplained', `This says "${said(used)}", and no page before says what it means.`)
+    named.push(used)
+  })
   const old = new Set([...plan.lessons.slice(0, at).flatMap(one => one.words.map(({ word }) => word)), ...plan.knows, ...(course?.lessons ?? []).filter(one => one.id !== lesson.id).flatMap(one => one.pages.flatMap(boldIn))].map(root))
   pages.forEach((page, n) => {
     const fresh = [...new Map(boldIn(page).map(word => [root(word), word]))].filter(([key]) => !old.has(key))
@@ -1181,9 +1259,9 @@ function notAskedFor(page: PageDoc): string | null {
 
 /** Code that decides, or uses a value it was given, tried with one set of values only. */
 function triesOneCase(input: unknown): boolean {
-  const { language, above = '', solution = '', tests = [] } = input as { language?: string; above?: string; solution?: string; tests?: { when?: object; types?: string[]; run?: string; prints?: string; gives?: unknown }[] }
+  const { language, above = '', solution = '', tests = [] } = input as { language?: string; above?: string; solution?: string; tests?: { when?: object; types?: string[]; random?: unknown[]; run?: string; prints?: string; gives?: unknown }[] }
   if (language === 'html' || tests.every(test => test.prints === undefined && test.gives === undefined)) return false
-  if (tests.some(test => test.run || Object.keys(test.when ?? {}).length) || new Set(tests.map(({ types }) => types?.join('\n'))).size > 1) return false
+  if (tests.some(test => test.run || Object.keys(test.when ?? {}).length) || new Set(tests.map(({ types, random }) => `${types?.join('\n')}|${random?.join('\n')}`)).size > 1) return false
   const names = solution.split(/[^\w$]+/)
   // One it only writes over, as in "price = 4", comes out the same whatever it was.
   return names.includes('if') || valuesIn(above).some(name => names.includes(name) && !solution.split('\n').some(line => line.trim().startsWith(`${name} = `)))

@@ -90,13 +90,15 @@ function withoutOwnPicture(page: Asked): Asked {
  */
 const markOf = (page: PageDoc): string => pageSignature(withoutHints(withoutOwnPicture(withoutPictures(page))))
 
-/** A page as it was read while a line of code lost the spaces before it. */
-const withoutPushes = (page: PageDoc): PageDoc =>
-  ({ ...page, input: JSON.parse(JSON.stringify(page.input ?? null, (key, value: unknown) => (key === 'label' && typeof value === 'string' ? value.trim() : value))) as PageDoc['input'] })
+const relabelled = (page: PageDoc, as: (label: string) => string): PageDoc =>
+  ({ ...page, input: JSON.parse(JSON.stringify(page.input ?? null, (key, value: unknown) => (key === 'label' && typeof value === 'string' ? as(value) : value))) as PageDoc['input'] })
+const untick = (label: string) => label.replace(/^`(.*)`$/s, '$1')
+/** Lines to put in order as they were read before code was put between backticks, and before that, while it lost the spaces before it. */
+const olderLines = (page: PageDoc): PageDoc[] => [relabelled(page, untick), relabelled(page, label => untick(label).trim())]
 
 /** Places saved before the mark left these out. */
 const oldMarksOf = (doc: PageDoc): string[] =>
-  (doc.kind === 'put-in-order' ? [doc, withoutPushes(doc)] : [doc]).flatMap(page => [page, withoutPictures(page), withoutOwnPicture(withoutPictures(page))])
+  (doc.kind === 'put-in-order' ? [doc, ...olderLines(doc)] : [doc]).flatMap(page => [page, withoutPictures(page), withoutOwnPicture(withoutPictures(page))])
     .flatMap(one => [pageSignature(one), pageSignature(withoutHints(one))])
 
 function fresh(doc: PageDoc, rules: Page['rules'], graded: boolean, repeat = 0): Visit {
@@ -188,6 +190,11 @@ export class LessonEngine {
   readonly skipped: string[] = []
   readonly notices: string[] = []
 
+  /** The pages as they are shown: what each lesson type makes of the words that were sent, and none it cannot draw. */
+  get docs(): PageDoc[] {
+    return this.pages.map(page => page.doc)
+  }
+
   constructor(docs: readonly PageDoc[], lessonTypes: LessonTypes, private readonly options: LessonOptions = {}) {
     this.clock = options.now ?? Date.now
     this.since = this.clock()
@@ -235,7 +242,7 @@ export class LessonEngine {
         skip(raw.id)
       }
     }
-    this.stages = stagesOf(this.pages.map(page => page.doc))
+    this.stages = stagesOf(this.docs)
   }
 
   private show({ visit: v, rules: q, doc }: Page) {

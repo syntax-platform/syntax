@@ -4,7 +4,7 @@ import { applyOps } from '../src/ops.js'
 import { courseLessonTypes } from '../src/parts/index.js'
 import { offeredOf } from '../src/offered.js'
 import { workPage } from '../src/work/index.js'
-import { OWN_QUIZ, OWN_SITE, PROGRAM_PAGE, checkPlan, linesInWords, saysKnown, cluesMended, courseOf, flatPage, howToMend, laidOutOps, lessonProblems, levelOf, mendPages, tidyPages, withLearned, LEARN_TITLE, withoutExtras, isCluePuzzle, wordsMet, type Plan, type PlanInput } from '../src/plan.js'
+import { OWN_QUIZ, OWN_SITE, PROGRAM_PAGE, checkPlan, linesInWords, saysKnown, withoutDashes, cluesMended, courseOf, flatPage, howToMend, laidOutOps, lessonProblems, levelOf, mendPages, tidyPages, withLearned, LEARN_TITLE, withoutExtras, isCluePuzzle, wordsMet, type Plan, type PlanInput } from '../src/plan.js'
 import { DOLLAR } from '../src/parts/core/text.js'
 
 const lessonTypes = offeredOf(courseLessonTypes())
@@ -78,6 +78,9 @@ describe('checkPlan', () => {
   it('wants what the person agreed they will learn, and puts its page second in the first lesson', () => {
     const { learn: _, ...none } = input(lesson('Loops'))
     expect(codes(none)).toEqual(['plan-learn'])
+    // Short is two lessons, and cannot teach four things whole.
+    expect(codes({ ...input(lesson('Loops')), length: 'short', learn: ['One', 'Two', 'Three', 'Four'] })).toEqual(['plan-learn-fits'])
+    expect(codes({ ...input(lesson('Loops')), length: 'short', learn: ['One', 'Two'] })).toEqual([])
     expect(checkPlan(none, [{ id: 'old', name: 'Older' }]).ok).toBe(true)
     const plan = { learn: ['**Why the price ends lower.** Each percent is taken of another price.', 'How much a \\$50 coat costs after two changes'] }
     const opening = { id: 'one', name: 'One', pages: [{ id: 'what', kind: 'text', input: { title: 'What Morse Code Is', body: 'Three short beeps.' } }, { id: 'try', kind: 'keypad', input: {} }] } as unknown as LessonDoc
@@ -520,6 +523,16 @@ describe('the level of a course', () => {
     expect(codes(read('A **circuit** with a gap is an **open circuit**, and without one a **closed circuit**. **Voltage** is counted in **volts (V)**, **V** or **12**.'))).toEqual([])
   })
 
+  it('wants a word of the subject explained before a page uses it, in any of its forms, and only once', () => {
+    const maths = { ...plan(), subject: 'maths', level: 'high-school' as const, topic: 'two lines' }
+    const codes = (...pages: PageDoc[]) => lessonProblems(maths, { lessons: [] }, written('x', ...pages)).filter(({ code }) => code === 'word-unexplained').map(({ at, message }) => `${at} ${message}`)
+    const reply = (say: string) => ({ ...ask(), input: { ...ask().input, choices: [{ id: 'a', label: 'Hi' }, { id: 'b', label: 'Ho', hint: say }] } }) as PageDoc
+    expect(codes(read('Put one in the other.'), reply('Adding them eliminates $y$.'), reply('That eliminated $x$.'))).toEqual(['pages[1] This says "eliminates", and no page before says what it means.'])
+    expect(codes(read('Adding them makes $y$ go: that is **elimination**.'), reply('Adding them eliminates $y$.'))).toEqual([])
+    expect(codes(read('Both lines have the same **slope**, the rise for each step right.'), reply('The slopes are equal.'))).toEqual([])
+    expect(codes(read('This point is on the line, and the pointer shows it.'))).toEqual([])
+  })
+
   it('lets a lesson open by saying what it is, and still wants at least as many pages to do as pages they read, with told pages in a row as one', () => {
     const doing = Array.from({ length: 6 }, () => ask())
     const later = (...pages: PageDoc[]) => lessonProblems(plan(), { lessons: [written('make-it-talk', ask(), order, read('Each line runs in turn.'), ask(), ask())] }, written('give-it-a-name', ...pages)).map(problem => problem.code).filter(code => /^opens|^tells/.test(code))
@@ -613,12 +626,24 @@ it('keeps guided programming explanations with the editable example without expo
   expect(problems('Copy this.\n```javascript\n' + PROGRAM_PAGE.solution + '\n```')).toContain('code-answer-shown')
 })
 
+it('shows no long dash in words, and keeps what maths, code, quotes and a printed choice say', () => {
+  expect(withoutDashes('A **loop**—code that runs again. It ends — then stops—.')).toBe('A **loop**, code that runs again. It ends, then stops.')
+  expect(withoutDashes('Pages 5–10, `a—b`, "x—y" and $a—b$')).toBe('Pages 5–10, `a—b`, "x—y" and $a—b$')
+  const [told] = tidyPages([{ kind: 'text', before: [{ text: 'One—two' }], input: { title: 'Loops—Again', body: 'A **variable**—a named box.' } }]) as { before: { text: string }[]; input: { title: string; body: string } }[]
+  expect([told!.before[0]!.text, told!.input.title, told!.input.body]).toEqual(['One, two', 'Loops, Again', 'A **variable**, a named box.'])
+  const [printed] = tidyPages([{ kind: 'choose-one', before: [{ figure: { type: 'code', code: 'print("Score—5")' } }], input: { prompt: 'What does it show?', choices: [{ id: 'a', label: 'Score—5', hint: 'It—shows.' }] } }]) as { input: { choices: { label: string; hint: string }[] } }[]
+  expect(printed!.input.choices[0]).toMatchObject({ label: 'Score—5', hint: 'It, shows.' })
+})
+
 it('makes a typed \\n in words a new line, and a program in a prompt a block of code', () => {
   const sent = { kind: 'choose-one', input: { prompt: 'scores = {"Maya": 88, "Liam": 92}\\nprint(scores["Sam"])\\n\\nWhat happens when this runs?', choices: [{ id: 'a', label: 'Prints 0' }, { id: 'b', label: 'Stops with KeyError' }], answer: 'b', why: 'Sam is not a key.\\nSo it stops.' } }
   const [page] = tidyPages([sent], 'Python') as { before?: { figure?: { code: string } }[]; input: { prompt: string; why: string } }[]
   expect(page!.input.prompt).toBe('What happens when this runs?')
   expect(page!.before?.[0]?.figure?.code).toBe('scores = {"Maya": 88, "Liam": 92}\nprint(scores["Sam"])')
   expect(page!.input.why).toBe('Sam is not a key.\nSo it stops.')
+  // In every field of words: a choice, its reply, a mistake, a hole, the hint of a test. Never in what is run or printed.
+  const output = { kind: 'choose-one', input: { prompt: 'What does it show?', choices: [{ id: 'a', label: 'Welcome\\n4', hint: 'One line.\\nThen two.' }], mistakes: [{ entry: '1', say: 'A\\nB' }], tests: [{ prints: 'x\\ny', hint: 'C\\nD' }] } }
+  expect((tidyPages([output]) as { input: unknown }[])[0]!.input).toEqual({ prompt: 'What does it show?', choices: [{ id: 'a', label: 'Welcome\n4', hint: 'One line.\nThen two.' }], mistakes: [{ entry: '1', say: 'A\nB' }], tests: [{ prints: 'x\\ny', hint: 'C\nD' }] })
   // Inside code marks, maths or quotes it is the two characters.
   expect(linesInWords('Print `"a\\nb"` and "c\\nd", with $\\nabla f$ and \\(\\neq\\).\\nNext.')).toBe('Print `"a\\nb"` and "c\\nd", with $\\nabla f$ and \\(\\neq\\).\nNext.')
 })

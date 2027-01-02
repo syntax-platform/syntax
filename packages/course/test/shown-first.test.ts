@@ -100,4 +100,17 @@ it('shows a thing in code before a question asks it, and has it done together be
   expect(codes('coding', 'Python', 1, [shown, write(loop, 'n = 3\n\n    n = n - 1')]).filter(one => /alone|shown|two-new/.test(one))).toEqual([])
   // A question on a thing no page showed.
   expect(codes('coding', 'Python', 1, [gap])).toContain('pages[0] asked-before-shown')
+  // Each part was seen, and never the one inside the other.
+  const check = text('`if` runs the line under it only when its question is yes.\n\n```python\nn = 5\nif n > 3:\n    print("big")\n```')
+  const both = write('n = 3\nwhile n > 0:\n    if n == 2:\n        print("two")\n    n = n - 1')
+  expect(codes('coding', 'Python', 1, [shown, gap, check, both])).toContain('pages[3] asked-before-shown')
+  const together = text('A check can sit inside a loop, and then it asks its question every round.\n\n```python\nfor n in range(4):\n    if n > 1:\n        print(n)\n```')
+  expect(codes('coding', 'Python', 1, [shown, gap, check, together, both]).filter(one => /shown|two-new/.test(one))).toEqual([])
+})
+
+it('says why lines are pushed in where they first come, outside a hint', () => {
+  const block = (words: string) => text(`${words}\n\n\`\`\`python\nn = 5\nif n > 3:\n    print("big")\n\`\`\``)
+  expect(codes('coding', 'Python', 1, [block('`if` runs the `print` only when its question is yes.')])).toContain('pages[0] indent-unsaid')
+  expect(codes('coding', 'Python', 1, [block('`if` runs the lines pushed in under it only when its question is yes.')])).not.toContain('pages[0] indent-unsaid')
+  expect(codes('coding', 'Python', 1, [block('The line under the colon is indented four spaces: it belongs to the `if`.')])).not.toContain('pages[0] indent-unsaid')
 })

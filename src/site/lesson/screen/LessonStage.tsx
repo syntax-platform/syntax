@@ -66,7 +66,8 @@ export function LessonStage({ stand, height, arrives, said, replies = NONE, besi
   useEffect(() => {
     if (!here || !onMore || typeof IntersectionObserver === 'undefined') return
     const watch = new IntersectionObserver(seen => onMore(!seen.at(-1)!.isIntersecting), { root: stage.current, rootMargin: '0px 0px 3px' })
-    watch.observe(foot.current!)
+    // The empty place of what a program will print is nothing to go down to.
+    watch.observe(stage.current?.querySelector('.sx-code-room:empty') ?? foot.current!)
     return () => { watch.disconnect(); onMore(false) }
   }, [here, onMore])
 

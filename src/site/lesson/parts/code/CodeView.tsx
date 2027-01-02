@@ -6,7 +6,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { placeNotes, type CodeLanguage, type CodeNote } from '@syntax-platform/course/parts/core/code'
 import { useSlide } from '../core/slide'
 import type { ReadCode } from './grammars'
-import { linesOf, marksShown, withChange } from './lines'
+import { linesOf, marksShown, withChange, type CodeLine } from './lines'
 import { NoteCard } from './NoteCard'
 import './code.css'
 
@@ -28,6 +28,9 @@ export function useReader(language: CodeLanguage | undefined): ReadCode | null {
   }, [language])
   return reader && reader.language === language ? reader.read : null
 }
+
+/** A piece of a line in the program's colours. */
+export const Bits = ({ bits }: { bits: CodeLine['runs'][number]['bits'] }) => <span>{bits.map((bit, i) => <span key={i} className={bit.tone && `sx-tok-${bit.tone}`}>{bit.text}</span>)}</span>
 
 export interface CodeViewProps {
   code: string

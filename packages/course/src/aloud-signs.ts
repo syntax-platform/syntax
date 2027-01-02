@@ -1,4 +1,5 @@
 // How signs are said: a sum as a teacher says it, in groups with a breath between them, and code as a programmer does.
+import { chemistryAloud } from './parts/core/chemistry.js'
 import { mathsInWords } from './parts/core/say-maths.js'
 
 const PARTS = ['', '', 'half', 'third', 'quarter', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth']
@@ -99,6 +100,8 @@ const COMPARED: readonly [RegExp, string][] = [
 const A_GROUP = 6
 /** Maths for the ear: a bracket is a breath, a number before one is "times", and a point is its two numbers. */
 export function mathsAloud(latex: string): string {
+  const chemistry = chemistryAloud(latex)
+  if (chemistry) return chemistry
   const bare = latex.replace(/\\(?:left|right|displaystyle)(?![a-zA-Z])/g, '').replace(/\\mark\s*\{([^{}]*)\}/g, '$1').replace(/\\(?:text|mathrm|boldsymbol)\s*\{([^{}]*)\}/g, ' $1 ')
     .replace(/\\[dt]?frac\s*\{\s*(\d+)\s*\}\s*\{\s*(\d+)\s*\}/g, (_, over: string, under: string) => ` ${fraction(over, under)} `).replace(/\\[dt]frac/g, '\\frac')
   const joined = COMPARED.reduce((said, [sign, words]) => said.replace(sign, words), bare)

@@ -5,7 +5,7 @@
 import { GOES_ON_IN_WORDS, lessonTypeInShort, LEVEL_NAMES, LEVELS, readingsOf, SIMULATIONS, simulationsAbout, simulationsOfKind, somethingToMake, typesFor, valuesOf, HELP_IN_WORDS, type CourseDoc, type LessonDoc, type LessonTypes, type Level, type Simulation, type WithSimulations } from '@syntax-platform/course'
 import { rulesOf } from '@syntax-platform/course/languages'
 import { answersNext, mendsLine, namesFirst, opensCourse, storyDropped, repliesOn, replyMarks, unshownChange, unshownNext, unclear } from '@syntax-platform/course/second-look'
-import { codeTopic, DESCRIPTION_LETTERS, explanationsIn, ideasOf, howToMend, levelOf, NOT_IN_CHAT, namedBy, nextLesson, LESSON_PAGES, pagesNamed, pictureAsk, runsHere, standsAlone, stumbles, subjectWords, workIn, writeIn, type Plan, type PlanInput } from '@syntax-platform/course/plan'
+import { codeTopic, DESCRIPTION_LETTERS, explanationsIn, ideasOf, howToMend, levelOf, NOT_IN_CHAT, namedBy, nextLesson, LESSON_PAGES, pagesNamed, pictureAsk, runsHere, standsAlone, stumbles, subjectWords, workIn, writeIn, type Plan, type PlanInput, type PlannedStep } from '@syntax-platform/course/plan'
 import { ASKING, BEFORE_YOU_SEND, CORE, COURSE_CLIMBS, COURSE_OPENS, HOW_TO_WRITE, LEVEL_NOTES, SECOND_LOOK, shown, subjectOf, topicsFor } from './guidance.ts'
 
 type About = Pick<PlanInput, 'subject' | 'topic' | 'unit' | 'subtype'>
@@ -91,11 +91,11 @@ export function howToPlan({ request, learner, ...about }: About & Pick<PlanInput
     `## The Plan to Send\n\n${bullets([
       `"name": 2 to 5 words, at most 32 letters, with ${withWord(about.topic)} in it: what they will learn, in words they would use, not the name a textbook gives the topic. "Repeating Code", "How Atoms Bond". No colon, no riddle.`,
       `"picture": ${pictureAsk(about.subject)}`,
-      '"job": the one thing the whole course builds or works out, in one sentence: "A playlist app that keeps, counts and plays songs."',
+      '"job": the one thing the whole course builds or works out, all of what they asked for whatever the length, in one sentence that follows it from its start to where it stops: "A playlist app that shuffles the songs at random, plays them one after another, and stops after the last." The last program does all of it.',
       '"from": what the grade before taught that this course needs. Never assume it: each is shown once and done together where it is first needed, and no page says they know it. Nothing easier is taught in place of their course.',
       '"goal": the last thing they do alone, in a case they have not seen. For a school course, a question their unit test would ask, with its numbers.',
       `"description": one line for the Library, at most ${DESCRIPTION_LETTERS} letters: what they will be able to do, in words somebody new understands. "Graph any quadratic, and find its highest or lowest point."`,
-      '"learn": the bullets of what they will learn, as they agreed to them, and only what these lessons teach.',
+      '"learn": the bullets of what they will learn, as they agreed to them, and these lessons teach every one.',
       '"lessons": for each, "name" (what it teaches, as they would say it: "Why Bread Rises"), "can" (what you could watch them do), "asks" (what they would ask, in their words), "adds" (the piece it adds to the job), "steps" (3 to 9, one a page, in order, each {"do", "way", "teaches", "uses", "because"}: "way" is "shown" (done in front of them, each step with its reason), "together" (one step is theirs) or "alone" (all of it); "teaches" is the one thing it is about; "uses" lists what it needs, each taught by a step before; "because" is why this step comes now, in one sentence), "by" (the lesson type of its first page), "trap" (what they do wrong and what it gives, in everyday words) and "words" (only a word their teacher or their sheet uses, with what it means: often none, and never one you made up).',
       'A long course: plan the first unit, and send every other required unit in "units", in order. Only extras go in "later".',
     ])}`,
@@ -123,6 +123,13 @@ function goingOn(about: About, finished: LessonTypes): string {
 /** A plan made before a lesson type was put aside may still name it. What happens on the page is worth keeping. */
 const byIn = (by: string, finished: LessonTypes) => (namedBy({ by }).every(kind => finished.get(kind)) ? by : by.replace(/^[^:]*:\s*/, '')).replace(/[.]$/, '')
 
+/** What a lesson's steps show and never have them do alone: each needs a whole question of its own, to the last number. */
+function neverAlone(steps: readonly PlannedStep[] = []): string[] {
+  const low = (thing: string) => thing.toLowerCase().trim()
+  const alone = steps.filter(step => step.way === 'alone').flatMap(step => [step.teaches, ...step.uses]).map(low)
+  return [...new Set(steps.filter(step => step.way !== 'alone').map(step => step.teaches))].filter(thing => !alone.some(one => one.includes(low(thing)) || low(thing).includes(one)))
+}
+
 /** What to write now. In the chat that made the plan it is short; in a new one it is all there is. */
 function briefOf(plan: Plan, lesson: Plan['lessons'][number], number: number, finished: LessonTypes) {
   const workspace = standsAlone(lesson, finished)
@@ -133,11 +140,12 @@ function briefOf(plan: Plan, lesson: Plan['lessons'][number], number: number, fi
     lesson.source && `Check the facts in ${lesson.source} if you can open it. Use your own words.`,
     previous && `The lesson before: ${previous.can.replace(/[.]$/, '')}. Use it again where it helps.`,
     workspace ? `It is one page, a workspace, and nothing beside it.${number === 1 ? ' Begin "teach" with what the subject is and one thing people do with it.' : ''} Explain the new step in "teach". Give files for the parts outside the task. Test what the prompt asks for.`
-      : `${number === 1 ? 'First the introduction, which asks nothing. Then ' : ''}${lesson.steps?.length ? 'one page for each step below' : `6 to ${LESSON_PAGES.most} pages`}, one move each, and last one sentence on what they did in it, and nothing more.`,
+      : `${number === 1 ? 'First the introduction, which asks nothing. Then ' : ''}${lesson.steps?.length ? 'one page for each step below' : `6 to ${LESSON_PAGES.most} pages`}, one move each, and last one sentence on what they did in it, no wider than the cases they did: never "any", since a harder case is still to come. Nothing more.`,
     lesson.asks && `What they would ask: ${lesson.asks}`,
     plan.from && `From the grade before: ${plan.from} Where a page first needs one of these, show it and do it together first. Never say they know it, and never make the maths easier than their course.`,
     plan.job && `The course's job: ${plan.job}${lesson.adds ? ` This lesson adds: ${lesson.adds}` : ''}`,
     lesson.steps?.length ? `Its steps, one page each:\n${lesson.steps.map((step, n) => `${n + 1}. ${step.way}: ${step.do}`).join('\n')}`
+      + (neverAlone(lesson.steps).length ? `\nNo step has them do ${new Intl.ListFormat('en-GB').format(neverAlone(lesson.steps).map(thing => `"${thing}"`))} alone. After each, add one question where they do it whole, alone, to the last number.` : '')
       : [lesson.by && `They try first: ${byIn(lesson.by, finished)}.`, lesson.teach && `Then a page names what they did:\n${bullets(ideasOf(lesson.teach))}`].filter(Boolean).join('\n'),
     lesson.words.length && `New words: ${lesson.words.map(({ word, means }) => `${word} (${means.replace(/[.]$/, '')})`).join('; ')}. Name each where it is shown.`,
     lesson.trap && `The usual mistake: ${lesson.trap}`,
@@ -245,7 +253,7 @@ export function explainAgain(plan: Pick<Plan, 'subject' | 'learner' | 'level'> &
       return { at, text: said, ...(marked.length ? { marked } : {}), ...(found(at, said).length ? { syntaxFound: found(at, said) } : {}), ...(at ? { pageBefore: shortly(lesson.pages[at - 1]) } : {}), questionAfterIt: after(at) }
     })),
     ...(!left && planned?.asks ? [`The lesson has to answer this somewhere, in plain words: ${planned.asks}`] : []),
-    ...(replies.length ? [`## Your Replies\n\nWhat they read after an answer. Read each one as the person who just gave the answer in "to". Say it again if it's marked, if it talks about the answer and not about what they did, or if it starts like the one before it. "You gave both loaves 30 minutes, and the second one is twice as big." One or two sentences. They know what they typed, so don't say it back. Never give the answer or the next step: they are about to try again.${lesson.pages.some(({ kind }) => kind === 'solution') ? ' A wrong line of a solution is different. Say what they did, then what to do with that line: "You took 1 from the right side only. Take 1 from the left side too, and the two sides stay equal."' : ''}`, JSON.stringify(replies)] : []),
+    ...(replies.length ? [`## Your Replies\n\nWhat they read after an answer. Read each one as the person who just gave the answer in "to". Say it again if it's marked, if it talks about the answer and not about what they did, or if it starts like the one before it. "You gave both loaves 30 minutes, and the second one is twice as big." One or two sentences. They know what they typed, so don't say it back. Never give the answer, since they are about to try again, but end on what to look at or try: "Which $x$ makes the bracket zero?"${lesson.pages.some(({ kind }) => kind === 'solution') ? ' A wrong line of a solution is different. Say what they did, then what to do with that line: "You took 1 from the right side only. Take 1 from the left side too, and the two sides stay equal."' : ''}`, JSON.stringify(replies)] : []),
     `Call write_lesson again with the same courseId and lessonId "${lesson.id}", and "explained", one list with the explanations and the replies you say again: ${JSON.stringify([...told.slice(0, 1).map(({ at }) => ({ at, page: 'the whole explanation, said again' })), ...replies.slice(0, 1).map(({ at, replies: [one] }) => ({ at, reply: one!.reply, say: 'the whole reply, said again' }))])}${left ? '' : ', or [] if every one is good'}. ${mustSay.length ? `These replies are marked, so all of them are in your list: ${mustSay.join(', ')}. ` : ''}Nothing else is sent: the other pages are kept. ${NOT_IN_CHAT}`,
   ].join('\n\n')
 }
