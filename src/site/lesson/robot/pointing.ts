@@ -1,11 +1,11 @@
 // What the robot points at. A word of the page can speak of a part of the program, a place on the graph, a whole picture
 // or an equation, and a sentence that is only said can name one (`point`). Each comes out as a place on the page, and how
-// it is shown there: with the pen round it or under it, with a finger, or with the open hand.
+// it is shown there: with the pen round it, under it or along it, with a finger, or with the open hand.
 import { sameWriting, type AloudWord, type Pointed } from '@syntax-platform/course/aloud'
-import { boxOf, type Box, type Stroke } from './ink'
+import { boxOf, type Box, type Place, type Stroke } from './ink'
 import { rangeOf, textIn, type ScreenWord } from './words'
 
-export interface Thing { box: Box; pen?: Stroke; /** Too large for a finger. */ large?: true }
+export interface Thing { box: Box; pen?: Stroke; /** The places a line goes through, for a pen that goes along it. */ along?: readonly Place[]; /** Too large for a finger. */ large?: true }
 
 const bare = (word: string) => word.replace(/^[("'“]+|[)"'”.,;:!?]+$/g, '').toLowerCase()
 /** What people call a sign, and what it encloses. What comes before the sign is the first group: Safari before 16.4 has no look behind. */
@@ -28,7 +28,7 @@ const PICTURES: readonly [name: RegExp, where: string][] = [
 const PLACE = /^\$?\(\s*([-−]?\d+(?:\.\d+)?)\s*,\s*([-−]?\d+(?:\.\d+)?)\s*\)\$?[.,;:!?]*$/
 
 /** Where a named part stands, from the page's corner: its box, and for a line or a curve the places it goes through. */
-export interface Spot { box: Box; along?: { x: number; y: number }[] }
+export interface Spot { box: Box; along?: readonly Place[] }
 const STEPS = 160
 /** A piece says in `data-part` what it draws. An empty one is a part of a drawing that only goes quiet. */
 function partNamed(page: Element, name: string, from: DOMRect): Spot | null {
@@ -128,8 +128,11 @@ function codeOn(page: Element, from: DOMRect, at: Extract<Pointed, { code: strin
 export function thingNamed(page: Element, from: DOMRect, at: Pointed, words: readonly AloudWord[], places: readonly (ScreenWord | null)[]): Thing | null {
   if (at.on === 'place') return placeOn(page, at.x, at.y, from) ?? pictureOf(page, 'graph', from)
   if (at.on === 'part') {
-    const spot = partNamed(page, at.name, from), middle = spot?.along?.[Math.floor(spot.along.length * 0.7)]
-    return middle ? { box: { x: middle.x - 8, y: middle.y - 8, w: 16, h: 16 }, pen: 'round' } : spot ? { box: spot.box, pen: 'round' } : pictureOf(page, 'graph', from)
+    const spot = partNamed(page, at.name, from), along = spot?.along
+    if (!along) return spot ? { box: spot.box, pen: 'round' } : pictureOf(page, 'graph', from)
+    // A ring says "here", and a line is no one place.
+    const [xs, ys] = [along.map(({ x }) => x), along.map(({ y }) => y)], [x, y] = [Math.min(...xs), Math.min(...ys)]
+    return { box: { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }, pen: 'along', along }
   }
   if (at.on === 'line' || at.on === 'code') return codeOn(page, from, at)
   if (at.on !== 'words') return pictureOf(page, at.on, from)
