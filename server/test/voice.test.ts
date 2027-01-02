@@ -18,8 +18,9 @@ const saids = (text: string) => aloud(text).map(saidOf)
 /** A voice that says what it was asked for, and may be slow or out of order. */
 async function speaker() {
   const asked: string[] = []
-  const state = { broken: false, cannot: '', ms: 0 }
+  const state = { broken: false, cannot: '', ms: 0, wakes: false }
   const server = createServer((req, res) => {
+    if (req.method === 'GET') return res.writeHead(state.wakes ? 503 : 200).end('{}')
     let body = ''
     req.on('data', part => { body += part }).on('end', () => {
       if (state.broken || (state.cannot && body.includes(state.cannot))) return res.writeHead(500).end('no')
@@ -172,6 +173,22 @@ test('a voice that sleeps is waited for while it wakes, and says every sentence 
     assert.deepEqual(await ask(['First.', 'Second.'], 'user_a'), { recordings: [null, null], more: true })
     await voice.comes()
     assert.ok((await ask(['First.', 'Second.'], 'user_a')).recordings[0])
+  } finally { await close() }
+})
+
+test('the page somebody opens while the voice wakes is said before what was asked ahead', async () => {
+  const { voice, ask, close } = await speaking()
+  voice.state.wakes = true
+  try {
+    await ask(['Next one.', 'Next two.'], 'user_a', { ahead: true })
+    await new Promise(ok => setTimeout(ok, 100))
+    const here = ask(['Here one.'], 'user_a')
+    await new Promise(ok => setTimeout(ok, 100))
+    assert.deepEqual(voice.asked, [])
+    voice.state.wakes = false
+    assert.ok((await here).recordings[0])
+    await until(() => voice.asked.length === 3)
+    assert.deepEqual(voice.asked, ['Here one.', 'Next one.', 'Next two.'])
   } finally { await close() }
 })
 

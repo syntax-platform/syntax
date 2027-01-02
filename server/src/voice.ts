@@ -56,6 +56,8 @@ const TAKES_AT_MOST_MS = 60_000
 /** It sleeps while nobody uses it, and is paid by the time it is awake: this long after the last sentence it sleeps again. */
 const WAKES_MS = 45_000
 const SLEEPS_AFTER_MS = 10 * 60_000
+/** Not heard from in so long, it may be asleep: Railway waits at least 5 minutes. */
+const MAY_SLEEP_MS = 4 * 60_000
 /** More than a busy day needs. Past it lessons have only the sound that is there, so nothing that goes wrong can spend the month. */
 const AWAKE_A_DAY_MS = 6 * HOUR_MS
 /** Past this, what is least needed is left to be made when somebody opens it. */
@@ -63,6 +65,7 @@ const MOST_WAITING = 5000
 /** Somebody is waiting for it; they will in a moment; a course was saved, the first lesson before the second. */
 const [NOW, SOON, SAVED] = [0, 1, 2]
 const TRIES = 3
+const LOOKS_MS = 300
 const SHORT_REST_MS = 5000
 
 interface Waiting { said: string; /** What matters more is lower, by the first number that differs. */ rank: readonly [band: number, place: number, turn: number]; tries: number }
@@ -79,6 +82,17 @@ async function soundOf(url: string, said: string) {
   return { audio: Buffer.from(audio, 'base64'), words, mouth }
 }
 
+/** Until it can speak. It opens its door at once and answers 503 while it is still loading. */
+async function wakes(url: string) {
+  for (const until = Date.now() + WAKES_MS; ;) {
+    const answer = await askAwake(url, {}, { wakesMs: until - Date.now(), takesMs: TAKES_AT_MOST_MS }).catch(error => { throw new NoVoice(String((error as Error).cause ?? error)) })
+    await answer.body?.cancel()
+    if (answer.status !== 503) return
+    if (Date.now() > until) throw new NoVoice('It did not wake in time.')
+    await new Promise(done => setTimeout(done, LOOKS_MS))
+  }
+}
+
 /** Makes one sentence at a time, always the one that matters most just now. */
 export class Voice {
   private readonly waiting = new Map<string, Waiting>()
@@ -86,7 +100,8 @@ export class Voice {
   private readonly saves = new Map<string, NodeJS.Timeout>()
   /** What the voice could not say, until when it is not tried again. */
   private readonly refused = new Map<string, number>()
-  private busy = ''
+  private busy = false
+  private heardAt = 0
   private stopped = false
   private turn = 0
   private failures = 0
@@ -183,30 +198,54 @@ export class Voice {
     if (this.awake.enough()) { this.waiting.clear(); return this.tell() }
     const rest = this.restsUntil - Date.now()
     if (rest > 0) { clearTimeout(this.timer); this.timer = setTimeout(() => void this.next(), rest).unref(); return }
-    const [id, one] = [...this.waiting].reduce((best, other) => (sooner(other[1], best[1]) < 0 ? other : best))
-    this.busy = id
-    const started = performance.now()
+    this.busy = true
     this.awake.asked()
+    if (Date.now() - this.heardAt > MAY_SLEEP_MS) {
+      try {
+        await wakes(this.url)
+      } catch (error) {
+        this.isAbsent(error)
+        return this.goesOn()
+      }
+    }
+    // Chosen only now: while it woke, somebody may have opened a page.
+    const first = [...this.waiting].reduce<[string, Waiting] | null>((best, other) => (best && sooner(other[1], best[1]) >= 0 ? best : other), null)
+    if (!first || this.stopped) return this.goesOn()
+    const [id, one] = first
+    const started = performance.now()
     try {
       await this.db.insert(sounds).values({ id, ...await soundOf(this.url, one.said) }).onConflictDoNothing()
       this.waiting.delete(id)
       this.failures = 0
+      this.heardAt = Date.now()
       this.awake.made()
       this.absent = false
       log('info', 'voice.made', { id, band: one.rank[0], letters: one.said.length, ms: Math.round(performance.now() - started), left: this.waiting.size })
     } catch (error) {
-      // It is tried again, and holds up none of the others. A sentence the voice cannot say is left alone for an hour.
-      const now = this.waiting.get(id) ?? one
-      this.absent = error instanceof NoVoice
-      // It had all the time it needs to wake, so it is not there. Whoever asks next has it tried again.
-      if (this.absent) { this.waiting.set(id, now); this.failures = 6 }
-      else if (now.tries + 1 < TRIES) this.waiting.set(id, { ...now, tries: now.tries + 1 })
-      else { this.waiting.delete(id); this.refused.set(id, Date.now() + HOUR_MS) }
-      if (this.refused.size > MOST_WAITING) this.refused.delete(this.refused.keys().next().value!)
-      this.restsUntil = Date.now() + Math.min(60_000, 1000 * 2 ** this.failures++)
-      log('warn', 'voice.failed', { id, tries: now.tries + 1, error: String(error) })
+      if (error instanceof NoVoice) this.isAbsent(error)
+      else {
+        // It is tried again, and holds up none of the others. A sentence the voice cannot say is left alone for an hour.
+        const { rank, said, tries } = this.waiting.get(id) ?? one
+        if (tries + 1 < TRIES) this.waiting.set(id, { rank, said, tries: tries + 1 })
+        else { this.waiting.delete(id); this.refused.set(id, Date.now() + HOUR_MS) }
+        if (this.refused.size > MOST_WAITING) this.refused.delete(this.refused.keys().next().value!)
+        this.absent = false
+        this.rests()
+        log('warn', 'voice.failed', { id, tries: tries + 1, error: String(error) })
+      }
     }
-    this.busy = ''
+    this.goesOn()
+  }
+
+  private rests() { this.restsUntil = Date.now() + Math.min(60_000, 1000 * 2 ** this.failures++) }
+  /** It had all the time it needs to wake, so it is not there. Whoever asks next has it tried again. */
+  private isAbsent(error: unknown) {
+    Object.assign(this, { absent: true, heardAt: 0, failures: 6 })
+    this.rests()
+    log('warn', 'voice.absent', { error: String(error), waiting: this.waiting.size })
+  }
+  private goesOn() {
+    this.busy = false
     this.tell()
     void this.next()
   }
