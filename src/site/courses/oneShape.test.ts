@@ -50,6 +50,12 @@ describe('one course shape', () => {
     expect(course.doc).toEqual(doc)
   })
 
+  it('two courses do not wear one icon while another fits, and the one that was there first keeps its own', () => {
+    for (const name of ['Trigonometry', 'Trigonometry Again', 'Percent Changes']) saveCourse({ id: name, name, doc: { ...doc, id: name, name, subject: 'Math', picture: undefined } })
+    expect(getSiteCourses().courses.map(course => `${course.name}: ${course.cover.art}`).sort()).toEqual(['Percent Changes: percent', 'Trigonometry Again: sine-wave', 'Trigonometry: right-triangle'])
+    expect(getSiteCourses().courses[1]).toBe(getSiteCourses().courses[1])
+  })
+
   it("adds Syntax's own course as one record however it is added: it reads the current file", () => {
     expect(installOfficialCourseById('sample-unit-circle')).toBe(true)
     expect(installOfficialCourseById('sample-boolean-circuits')).toBe(true)

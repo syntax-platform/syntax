@@ -3,7 +3,7 @@ import { accountSaid, askAccountAgain, deviceCopyOf, isAccountAsked, type Arriva
 import { SITE_COURSES_EVENT, readUnifiedCourseState } from './courseStateStore'
 import { progressIn, readInstalledOrder, readLeftLibrary, readSavedCourses, savedToSiteCourse } from './saved'
 import type { SiteCourse, SiteCourseProgress, SiteCourseSourceSnapshot } from './types'
-import { siteCourseFromDoc } from './fromDoc'
+import { siteCourseFromDoc, withOwnIcons } from './fromDoc'
 import { SYNTAX_MAKER } from './maker'
 import { realCourses } from './realCourses'
 import { getSessionStatus, getSiteAccount, isClerkActiveHere, subscribeAccount } from '../account'
@@ -91,7 +91,7 @@ export function getSiteCourses(): SiteCourseSourceSnapshot {
   }
   const rank = new Map(order.map((id, at) => [id, at]))
   const place = (course: SiteCourse) => rank.get(course.id) ?? Infinity
-  const courses = [...coursesById.values()].sort((a, b) => (place(a) === place(b) ? 0 : place(a) - place(b)))
+  const courses = withOwnIcons([...coursesById.values()].sort((a, b) => (place(a) === place(b) ? 0 : place(a) - place(b))))
 
   // Syntax's own courses are there for everyone to find and add.
   const available = officialCourses()

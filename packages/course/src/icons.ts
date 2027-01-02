@@ -10,7 +10,7 @@ const ICONS = {
     'crossing-lines': 'linear system, system of equations, systems, simultaneous equations, two lines, crossing lines, intersecting lines, intersection, substitution, elimination, where lines meet, break even',
     'rising-line': 'slope, slopes, equation of a line, linear equation, linear relation, linear function, straight line, line graph, rate of change, gradient, y mx b, first degree, lines, graphing lines | line, graph, linear',
     midpoint: 'midpoint, median, bisector, perpendicular bisector, right bisector, line segment, centroid, halfway',
-    coordinates: 'coordinates, coordinate, coordinate plane, analytic geometry, distance between points, distance formula, plotting points, quadrant, cartesian, grid | point',
+    coordinates: 'graph, graphs, coordinates, coordinate, coordinate plane, analytic geometry, distance between points, distance formula, plotting points, quadrant, cartesian, grid | point',
     parabola: 'parabola, quadratic, quadratics, quadratic relation, quadratic function, vertex, vertex form, zeros, axis of symmetry, projectile, second degree',
     'x-squared': 'exponent, exponents, squared, powers, power rule, exponent laws, polynomial, polynomials, factoring, factorising, factor, trinomial, binomial, expanding, completing the square, quadratic formula, quadratic equation, index laws',
     'square-root': 'square root, root, roots, radical, radicals, surd, irrational',
@@ -21,7 +21,7 @@ const ICONS = {
     triangles: 'similar triangle, similar triangles, similarity, congruent, congruence, scale factor, similar figure, shadow, triangles, triangle',
     'right-triangle': 'right triangle, set square, pythagoras, pythagorean, hypotenuse, trigonometry, trig, trig ratio, sohcahtoa, sine cosine and tangent, tangent ratio, cosine law, sine law, solving triangles',
     'acute-angle': 'angles, angle, acute, obtuse, parallel lines, transversal, protractor, degrees, bearing',
-    'sine-wave': 'sine, cosine, sine wave, periodic, sinusoidal, trig functions, trig graph, amplitude, unit circle, fourier',
+    'sine-wave': 'trigonometry, trig, sine, cosine, sine wave, periodic, sinusoidal, trig functions, trig graph, amplitude, unit circle, fourier',
     'circle-radius': 'circle, circles, radius, diameter, circumference, equation of a circle, chord, arc length, sector',
     pi: 'pi, 3 14',
     parallelogram: 'parallelogram, quadrilateral, quadrilaterals, trapezoid, rhombus, area, perimeter',
@@ -263,30 +263,42 @@ const single = (word: string) => {
 }
 const plain = (text: string) => (text.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/['\u2019]s?\b/g, '').match(/[a-z0-9]+/g) ?? []).map(single).join(' ')
 
-let read: { said: Map<string, IconName>; broad: Map<string, IconName> } | undefined
+type Said = Map<string, IconName[]>
+let read: { said: Said; broad: Said } | undefined
 function phrases() {
   if (read) return read
-  const said = new Map<string, IconName>(), broad = new Map<string, IconName>()
+  const said: Said = new Map(), broad: Said = new Map()
+  const add = (all: Said, phrase: string, name: IconName) => {
+    const key = plain(phrase), icons = all.get(key)
+    if (!icons) all.set(key, [name])
+    else if (!icons.includes(name)) icons.push(name)
+  }
   for (const name of ICON_NAMES) {
     const [strong = '', weak = ''] = wordsFor[name].split(' | ')
-    for (const phrase of [name, ...strong.split(', ')]) if (!said.has(plain(phrase))) said.set(plain(phrase), name)
-    for (const phrase of weak.split(', ')) if (phrase && !broad.has(plain(phrase))) broad.set(plain(phrase), name)
+    for (const phrase of [name, ...strong.split(', ')]) add(said, phrase, name)
+    for (const phrase of weak.split(', ')) if (phrase) add(broad, phrase, name)
   }
   return (read = { said, broad })
 }
 
-/** The icon whose words these are: the longest run of them that means one, and the first of two as long. */
-function iconIn(text: string, all: Map<string, IconName>): IconName | undefined {
+/** The icons whose words these are, the nearest first: the longest run of them that means one, and the first of two as long. A word counts once. */
+function iconsIn(text: string, all: Said): IconName[] {
   const words = plain(text).split(' ')
+  const found: IconName[] = [], later: IconName[] = []
   for (let long = Math.min(5, words.length); long > 0; long--)
     for (let at = 0; at + long <= words.length; at++) {
-      const icon = all.get(words.slice(at, at + long).join(' '))
-      if (icon) return icon
+      const [icon, ...others] = all.get(words.slice(at, at + long).join(' ')) ?? []
+      if (!icon) continue
+      found.push(icon)
+      later.push(...others)
+      // Nothing is made of words on both sides of it.
+      words.fill('|', at, at + long)
     }
+  return [...found, ...later]
 }
 
 /** The icon that is meant by a name or by a few words, if Syntax has one. */
-export const iconSaid = (words: string): IconName | undefined => (isIcon(words) ? words : iconIn(words, phrases().said) ?? iconIn(words, phrases().broad))
+export const iconSaid = (words: string): IconName | undefined => (isIcon(words) ? words : iconsIn(words, phrases().said)[0] ?? iconsIn(words, phrases().broad)[0])
 
 /** What is known of a course when its icon is chosen. */
 export interface Pictured {
@@ -297,21 +309,21 @@ export interface Pictured {
   subject?: string | null
 }
 
-/** The icon of a course. Always one: the one it names, else the nearest to what was said and to its name, and last its subject. */
-export function iconOf({ picture, name, topic = '', subject = '' }: Pictured): IconName {
-  if (isIcon(picture)) return picture
-  const thing = picture?.replace(/-in-[a-z]+$/, '') ?? ''
+/** The icons that fit a course, the nearest first, so that two courses side by side need not wear the same. Never none. */
+export function iconsFor({ picture, name, topic = '', subject = '' }: Pictured): IconName[] {
+  const named = isIcon(picture) ? picture : null
+  const thing = named ? '' : picture?.replace(/-in-[a-z]+$/, '') ?? ''
   // Two words or more were chosen for this course; one may be a kind from before icons, such as "gate". One with its colour
   // ("pencil-ruler-in-gold") is from before them too, and leads only when all of it means an icon.
   const chosen = /[ -]/.test(thing) && (thing === picture || phrases().said.has(plain(thing)))
   const texts = chosen ? [thing, name, topic, subject ?? ''] : [name, topic, thing, subject ?? '']
-  for (const all of [phrases().said, phrases().broad])
-    for (const text of texts) {
-      const icon = iconIn(text, all)
-      if (icon) return icon
-    }
-  return OF_SUBJECT[shelfOf(subject)]
+  const fits = [...(named ? [named] : []), ...texts.flatMap(text => iconsIn(text, phrases().said))]
+  if (fits.length === 0) fits.push(...texts.flatMap(text => iconsIn(text, phrases().broad)))
+  return fits.length > 0 ? [...new Set(fits)] : [OF_SUBJECT[shelfOf(subject)]]
 }
+
+/** The icon of a course: the one it names, else the nearest to what was said and to its name, and last its subject. */
+export const iconOf = (course: Pictured): IconName => iconsFor(course)[0]!
 
 /** An icon and a colour. Two courses with one icon still differ, by their names. */
 export function lookFor(about: Pictured): Required<Pick<CourseDoc, 'picture' | 'colour'>> {

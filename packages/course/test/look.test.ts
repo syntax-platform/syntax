@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Id } from '../src/doc.js'
 import { courseNameProblem } from '../src/names.js'
-import { ICON_NAMES, iconOf, iconSaid, lookFor, pictureAsk } from '../src/icons.js'
+import { ICON_NAMES, iconOf, iconsFor, iconSaid, lookFor, pictureAsk } from '../src/icons.js'
 
 describe("a course's icon", () => {
   it('is the one named, under a name a course can keep', () => {
@@ -14,6 +14,11 @@ describe("a course's icon", () => {
     expect(iconOf({ picture: 'guillotine-in-red', name: 'The French Revolution' })).not.toBe('open-book')
     expect(iconOf({ picture: 'a gold guitar', name: 'Your First Chords' })).toBe('guitar')
     for (const old of ['gate', 'arc', 'sort', 'mountain', undefined]) expect(ICON_NAMES).toContain(iconOf({ picture: old, name: 'Zzz', subject: 'Math' }))
+  })
+
+  it('has others that fit, for a second course that would wear the same', () => {
+    expect(iconsFor({ name: 'Right Triangle Sides and Angles', picture: 'set-square-in-white' })).toEqual(['right-triangle', 'acute-angle'])
+    expect(iconsFor({ name: 'Trigonometry' })).toEqual(['right-triangle', 'sine-wave'])
   })
 
   it('is never missing: last it is the one of its subject', () => {

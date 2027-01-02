@@ -3,7 +3,7 @@
 // worked out from that document here and nowhere else, so a course an AI writes plays with no
 // translation step, and an edit to the document is what every screen sees.
 import { levelName, upgradeCourse, SCHEMA_VERSION, type CourseDoc } from '@syntax-platform/course'
-import { iconOf } from '@syntax-platform/course/icons'
+import { iconOf, iconsFor, type IconName } from '@syntax-platform/course/icons'
 import { hueOf } from '../components/courseColors'
 import type { CourseCoverHue } from '../library/libraryModel'
 import { makerName, type Maker } from './maker'
@@ -20,6 +20,29 @@ export const EMPTY_PROGRESS: SiteCourseProgress = {
 /** The course's colour and icon: its own when it names them, else the ones that fit its name. */
 export function coverOfDoc(doc: Pick<CourseDoc, 'id' | 'name' | 'colour' | 'picture' | 'subject'>): SiteCourseCover {
   return { hue: (doc.colour as CourseCoverHue | undefined) ?? hueOf(doc.id), art: iconOf(doc), description: `Picture for ${doc.name}` }
+}
+
+const fitting = new WeakMap<CourseDoc, IconName[]>()
+const dressed = new WeakMap<SiteCourse, SiteCourse>()
+
+/**
+ * The same courses, and where two would wear one icon, the one that came later wears the next that fits it. With none left
+ * they share it, in their own colours.
+ */
+export function withOwnIcons(courses: readonly SiteCourse[]): SiteCourse[] {
+  const taken = new Set<string>()
+  const wears = new Map<SiteCourse, SiteCourse>()
+  for (const course of [...courses].sort((a, b) => a.addedAt - b.addedAt)) {
+    let fits = fitting.get(course.doc)
+    if (!fits) fitting.set(course.doc, (fits = iconsFor(course.doc)))
+    const art = fits.find(icon => !taken.has(icon)) ?? course.cover.art
+    taken.add(art)
+    if (art === course.cover.art) continue
+    let own = dressed.get(course)
+    if (own?.cover.art !== art) dressed.set(course, (own = { ...course, cover: { ...course.cover, art } }))
+    wears.set(course, own)
+  }
+  return courses.map(course => wears.get(course) ?? course)
 }
 
 /** The lessons as the site plays them: each with its pages, straight from the document. */

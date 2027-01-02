@@ -8,6 +8,7 @@ import { playNow } from '../pixelIcons/turns'
 import { getCourseState } from './libraryModel'
 import { courseWords } from './sections'
 import type { YourLesson } from './yours'
+import '../courseRow/courseRow.css'
 
 /** What it is about, who it is for, and who shared it when no account says so: a maker's own name stands over the course's. */
 export function libraryTags({ site, course, origin }: YourLesson): CourseTag[] {
