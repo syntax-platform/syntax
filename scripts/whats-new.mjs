@@ -81,12 +81,12 @@ export function updateProblems(update, changed) {
   return problems
 }
 
-const openChrome = async () => (await import('playwright-core')).chromium.launch({ channel: 'chrome', args: ['--disable-audio-output'] })
+/** Only asked for here, so that `check` runs where nothing is installed. */
+const inChrome = async work => (await import('./browser.mjs')).withBrowser('chrome', work)
 
 async function takePictures(id, page, { press, at, phone }) {
-  const browser = await openChrome()
   mkdirSync(path.join(FOLDER, 'pictures'), { recursive: true })
-  try {
+  await inChrome(async browser => {
     await Promise.all(TIMES.map(async ([time, colorScheme]) => {
       const tab = await browser.newPage({ ...(phone ? { viewport: { width: 414, height: 780 }, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 800 } }), deviceScaleFactor: 1.5, colorScheme })
       await tab.goto(new URL(page, at).href, { waitUntil: 'load' })
@@ -106,17 +106,14 @@ async function takePictures(id, page, { press, at, phone }) {
       writeFileSync(file, picture)
       console.log(`${path.relative(process.cwd(), file)}: ${Math.round(picture.length / 1024)} KB. Look at it before you send it.`)
     }))
-  } finally {
-    await browser.close()
-  }
+  })
 }
 
 /** The version as What's New shows it: the newest at the top of the page, any other as its row, opened. */
 async function takeBanner(version, at) {
   const folder = path.join(ROOT, '.syntax-dev/banners')
   mkdirSync(folder, { recursive: true })
-  const browser = await openChrome()
-  try {
+  await inChrome(async browser => {
     // The window is tall enough to hold all of it, so the app's own bars never lie over the picture.
     await Promise.all([['phone', 414, 2], ['computer', 1440, 1]].flatMap(([screen, width, deviceScaleFactor]) => TIMES.map(async ([time, colorScheme]) => {
       const tab = await browser.newPage({ viewport: { width, height: 3000 }, deviceScaleFactor, colorScheme, reducedMotion: 'reduce' })
@@ -133,9 +130,7 @@ async function takeBanner(version, at) {
       await shown.screenshot({ path: file })
       console.log(file)
     })))
-  } finally {
-    await browser.close()
-  }
+  })
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
