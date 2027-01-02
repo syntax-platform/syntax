@@ -21,11 +21,7 @@ A lesson in Syntax is something a person does, one small move at a time. The exa
 
 ## How a Course Opens
 
-The first page of a course is the only one with more than a line to read: two or three sentences in "before" about the job and why it matters, then the first thing to do. Its "say" greets them.
-
-> The school is planting a vegetable garden, and you'll plan it: how big each bed is, how much soil it needs, how much fence goes round it. First, the beds.
->
-> Drag the corner to make this bed 4 m by 3 m.
+The first page of a course is the only one with more than a line to read: two or three sentences in "before" about the job and why it matters, then the first thing to do. Its "say" greets them. The first page of the maths example below is one.
 
 Syntax puts the page of what they will learn after it. Then the lesson goes on like any other.
 

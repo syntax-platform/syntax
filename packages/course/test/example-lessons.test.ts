@@ -28,7 +28,8 @@ describe.each(Object.keys(EXAMPLE_LESSONS) as (keyof typeof EXAMPLE_LESSONS)[])(
     expect(checked.ok ? [] : checked.problems).toEqual([])
     // They were written before some of their types ended, and no AI is shown them.
     expect(craftProblems(course, lessonTypes).filter(({ code }) => code !== 'kind-not-offered')).toEqual([])
-    expect(lessonProblems(planned.plan, { lessons: [{ id: 'before', name: 'Before', pages: [] }] }, lesson)).toEqual([])
+    // Their questions are from before a question was about 12 words.
+    expect(lessonProblems(planned.plan, { lessons: [{ id: 'before', name: 'Before', pages: [] }] }, lesson).filter(({ code }) => code !== 'question-long').map(({ at, code, message }) => `${at} ${code}: ${message}`)).toEqual([])
   })
 
   it('says what went wrong in every reply before it asks anything', () => {

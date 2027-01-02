@@ -131,7 +131,7 @@ describe('lessonProblems', () => {
     expect(found(written('make-it-talk', ask(), ask(), ...good.slice(2)))).toEqual(['pages[1] mostly-picks'])
     // Half, rounded up.
     expect(found(written('make-it-talk', ...good, ask()))).toEqual([])
-    expect(found(written('make-it-talk', { ...ask(), before: [{ text: 'word '.repeat(88) }] } as PageDoc, ...good.slice(1)))).toEqual(['pages[0] question-long', 'pages[0] asking-long'])
+    expect(found(written('make-it-talk', { ...ask(), before: [{ text: 'word '.repeat(88) }] } as PageDoc, ...good.slice(1)))).toEqual(['pages[0] question-long', 'pages[0] asking-long', 'pages[0] late-to-do'])
   })
 
   it('wants something the learner writes, and nothing talked about that is not there', () => {
@@ -284,7 +284,9 @@ describe('lessonProblems', () => {
   it('wants lessons of a fair length that end on something to try', () => {
     expect(lessonProblems(plan(), { lessons: [written('make-it-talk', ...good)] }, written('give-it-a-name', read('Each line runs in turn.'), gaps)).map(problem => `${problem.at} ${problem.code}`)).toEqual(['pages lesson-short'])
     expect(found(written('make-it-talk', ...good, ...good, ...good))).toContain('pages lesson-long')
-    expect(found(written('make-it-talk', ask(), ...doing, read('That is all.')))).toEqual(['pages[4] ends-telling'])
+    // One or two sentences on what the job gained may end it, and more is telling.
+    expect(found(written('make-it-talk', ask(), ...doing, told('Your app can now show its messages.')))).toEqual([])
+    expect(found(written('make-it-talk', ask(), ...doing, read('That is all. It shows a line, and then it shows the next line after it.')))).toEqual(['pages[4] ends-telling'])
     expect(lessonProblems(plan(), { lessons: [written('make-it-talk', ...good)] }, written('give-it-a-name', ask(), told('word '.repeat(121)), ...doing)).map(problem => `${problem.at} ${problem.code}`)).toEqual(['pages[1] says-several'])
     expect(found(written('go-round-again', ask(), read('A loop runs lines again.'), order, ...good.slice(3)), [written('make-it-talk', ...good)])).toEqual([])
   })

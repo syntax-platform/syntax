@@ -47,3 +47,25 @@ it('marks a page that points back instead of saying what they did', () => {
   expect(codes('coding', 'Python', 1, [program('print("Hi")'), text('You found the one value that works in both lines.')])).not.toContain('pages[1] points-back')
   expect(codes('maths', 'Linear equations', 1, [text('Take 3 from both sides. This works because both sides are the same number.')])).not.toContain('pages[0] points-back')
 })
+
+it('wants something to do soon, one telling page at a time, and one new thing of code a page', () => {
+  const long = text(`${'The screen shows what the program says, one line after another. '.repeat(5)}`)
+  expect(codes('coding', 'Python', 1, [long, program('print("Hi")')])).toContain('pages[1] late-to-do')
+  expect(codes('coding', 'Python', 1, [program('print("Hi")'), text('It shows Hi.'), text('Then it stops.'), program('print("Bye")')])).toContain('pages[2] told-in-a-row')
+  expect(codes('coding', 'Python', 1, [program('print("Hi")'), program('for n in range(3):\n    if n > 1:\n        print(n)')])).toContain('pages[1] two-new-in-code')
+  expect(codes('coding', 'Python', 1, [program('print("Hi")'), program('for n in range(3):\n    print(n)'), program('for n in range(3):\n    if n > 1:\n        print(n)')])).not.toContain('pages[2] two-new-in-code')
+  // One sentence on what the job gained may end a lesson.
+  expect(codes('coding', 'Python', 1, [program('print("Hi")'), program('print("Bye")'), text('Your app can now say hello and goodbye.')])).not.toContain('pages[2] ends-telling')
+})
+
+it('asks for a running job and the steps of every lesson, once a plan sends them', () => {
+  const lesson = (name: string, steps?: string[]) => ({ name, can: 'do it', asks: 'Why does it work?', words: [], trap: 'a slip', ...(steps ? { steps } : {}) })
+  const steps = ['Read two names', 'Put them in one list', 'Add a third', 'Count them']
+  const sent = (job: string | undefined, ...lessons: ReturnType<typeof lesson>[]) => ({ subject: 'coding', topic: 'Python', learner: 'never did it', level: 'beginner', name: 'Start Python', goal: 'Do it alone.', description: 'Work out a new case alone.', learn: ['One', 'Two'], ...(job ? { job } : {}), lessons }) as PlanInput
+  const codesOf = (input: PlanInput) => { const done = checkPlan(input); return done.ok ? [] : done.problems.map(({ code }) => code) }
+  expect(codesOf(sent('A playlist app that keeps songs.', lesson('Keeping Songs', steps), lesson('Counting Songs', steps)))).toEqual([])
+  expect(codesOf(sent(undefined, lesson('Keeping Songs', steps), lesson('Counting Songs', steps)))).toEqual(['plan-no-job'])
+  expect(codesOf(sent('A playlist app that keeps songs.', lesson('Keeping Songs', steps), lesson('Counting Songs')))).toEqual(['plan-no-steps'])
+  const done = checkPlan(sent('A playlist app that keeps songs.', lesson('Keeping Songs', steps), lesson('Counting Songs', steps)))
+  expect(done.ok && done.plan.job).toBe('A playlist app that keeps songs.')
+})
