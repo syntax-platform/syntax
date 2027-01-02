@@ -85,10 +85,6 @@
   .sx-sol-graph { --graph: clamp(210px, 48vh, 360px); padding: 0; }
   .sx-sol-graph > .sx-plot-picture { flex: 1; padding: 0 18px; border-radius: 0; }
   .sx-sol-question:has(+ .sx-sol-graph) { padding-bottom: 10px; }
-  /* The shape is what is seen first. Its names are quiet, and the paper under it is hardly there. */
-  .sx-sol-graph .sx-plot-labels.sx-plot-labels text { fill: var(--sx-ink-muted); font-weight: 500; }
-  .sx-sol-graph .sx-plot-grid { opacity: .5; }
-  .sx-sol-graph :is(.sx-plot-axes, .sx-plot-axis-name) { opacity: .6; }
   .sx-work.sx-sol { --line: 56px; --from: 32px; --to: 40px; }
   .sx-sol-question { padding: 20px 20px 0; }
   .sx-sol-question h2 { font-size: 21px; }
