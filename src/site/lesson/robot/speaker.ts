@@ -5,6 +5,7 @@ import { getSessionToken } from '../../core/auth/sessionToken'
 import { logWarn } from '../../core/log'
 import { serverUrl } from '../../core/server'
 import { isDriven } from '../../core/sound/driven'
+import { voiceIsHere } from './voiceHere'
 
 interface Recording { id: string; /** When each word begins and ends, in seconds. */ words: readonly (readonly [number, number])[]; /** Two digits for each moment: how loud, and how broad its mouth is. */ mouth: string }
 /** Sentences on their way to being said. The first can be spoken while the last is still being made. */
@@ -31,6 +32,7 @@ async function asks(left: readonly string[], courseId: string, signal: AbortSign
   if (!answer.ok) throw new Error(`${answer.status}`)
   const { recordings, more } = await answer.json() as { recordings: (Recording | null)[]; more: boolean }
   recordings.forEach((recording, n) => { if (recording) known.set(left[n]!, recording) })
+  if (more || recordings.some(Boolean)) voiceIsHere()
   return more
 }
 const unknown = (all: readonly string[]) => [...new Set(all)].filter(said => !known.has(said))
