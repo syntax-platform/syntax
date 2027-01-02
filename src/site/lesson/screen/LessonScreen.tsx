@@ -671,7 +671,8 @@ export function LessonScreen({
             <Note words={words} saying={saying} link={link} />
           )}
           <TurnFoot turn={turn} bare />
-          {more && !words ? (
+          {/* The moves still to come keep their place under a picture, and there is nothing to go down to yet. */}
+          {more && !words && !(page?.kind === 'text' && turn?.next) ? (
             <button type="button" className="sx-lesson-down" aria-label="Go Down" data-testid="lesson-down" onClick={() => {
               const page = frame.current?.querySelector('.sx-lesson-stage[data-stand=here]')
               goesDown(page, (page?.clientHeight ?? 0) * 0.75)
