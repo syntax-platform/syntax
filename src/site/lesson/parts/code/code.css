@@ -287,7 +287,11 @@
    names in this program first, then the signs a phone's keyboard hides. */
 @media (max-width: 639px) and (pointer: coarse) {
   .sx-lesson.sx-lesson[data-typing='code'] .sx-lesson-shelf { display: none; }
-  [data-writes][data-typing] .sx-code-thumb {
+  /* No reply can come while somebody types, so its place (--kept) is the program's, down to the keyboard. */
+  .sx-lesson.sx-lesson[data-typing='code'] .sx-lesson-stage.sx-lesson-stage { padding-bottom: 20px; border-bottom: 0; }
+  .sx-lesson[data-typing='code'] .sx-lesson-stage > .sx-lesson-column { display: flex; flex-direction: column; align-self: stretch; }
+  .sx-lesson[data-typing='code'] :is(.sx-lesson-page, .sx-lesson-page > .sx, [data-writes][data-typing]) { display: flex; flex: 1 0 auto; flex-direction: column; }
+  [data-writes][data-typing] > .sx-code-thumb.sx-code-thumb {
     position: sticky;
     bottom: -20px;
     z-index: 3;

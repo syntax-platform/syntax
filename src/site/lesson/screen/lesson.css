@@ -4,6 +4,8 @@
 .sx-lesson {
   /* The typeface turns the x of 5x into a times sign. */
   font-variant-ligatures: no-contextual;
+  position: relative;
+  top: var(--slid, 0px);
   display: flex;
   flex-direction: column;
   height: calc(100dvh - var(--keyboard, 0px));
