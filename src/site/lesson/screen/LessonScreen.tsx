@@ -75,7 +75,7 @@ const keysFor = (keys: 'Enter' | 'Shift Enter', what: string) => (APPLE ? `${wha
 const NO_FULL_PREFS: FullPrefs = { drawMode: false, working: 'paper', showPlan: false, showHints: false, robot: 'talks', pace: '1' }
 const VERDICTS: Record<string, string> = { right: 'right', hint: 'wrong', reveal: 'shown' }
 
-type Host = Pick<PageContext, 'cue' | 'beforeCheck' | 'onTurn' | 'onOwn' | 'onSide' | 'onFoot' | 'onMarks'> & { work: PageWork | null }
+type Host = Pick<PageContext, 'cue' | 'beforeCheck' | 'onTurn' | 'onOwn' | 'onSide' | 'onWord' | 'onFoot' | 'onMarks'> & { work: PageWork | null }
 
 interface LessonPageProps {
   at: LessonReading
@@ -217,6 +217,7 @@ export function LessonScreen({
   const turn = turns[pageKey] ?? null
   const [sides, setSides] = useState<Record<string, PageSide | null>>({})
   const side = sides[pageKey] ?? null
+  const [runWords, setRunWords] = useState<Record<string, 'Run' | 'Check' | null>>({})
   const [places, setPlaces] = useState<Record<string, HTMLElement | null>>({})
   const [tests, setTests] = useState<Record<string, { marks: PageMarks | null; running: boolean }>>({})
   /** What the picture says of a wrong answer, for as long as it shows it before the right one. */
@@ -382,6 +383,7 @@ export function LessonScreen({
       beforeCheck: work => { host.work = work },
       onTurn: turn => setTurns(now => ({ ...now, [key]: turn })),
       onSide: side => setSides(now => ({ ...now, [key]: side })),
+      onWord: word => setRunWords(now => ({ ...now, [key]: word })),
       onFoot: place => setPlaces(now => ({ ...now, [key]: place })),
       onMarks: (marks, running) => setTests(now => ({ ...now, [key]: { marks, running } })),
       onOwn: reply => setOwn(now => (reply !== null ? { key, reply } : now?.key === key ? null : now)),
@@ -546,7 +548,7 @@ export function LessonScreen({
     : button === 'Finish Course' ? 'See Your Card'
     : turn?.next && turn.word && button === 'Continue' ? turn.word
     : turn?.next && turn.place !== null && button === 'Continue' ? 'Next Page'
-    : runs && (button === 'Check' || button === 'Try Again') ? runs : button
+    : runs && (button === 'Check' || button === 'Try Again') ? runWords[pageKey] ?? runs : button
   const waiting = button === 'Check' && !reading.canCheck && runs !== 'Run'
   const canHint = fullPrefs.showHints && hints.length > 0 && (phase === 'ask' || phase === 'hint')
 

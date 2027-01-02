@@ -80,6 +80,10 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
   const [run, setRun] = useState<CodeRun | null>(null)
   const [live, setLive] = useState<{ printed: string[]; tests: RawTest[] } | null>(null)
   const [failed, setFailed] = useState(false)
+  /** A program that asks, run for the learner, who types its answers. Check then tries it with answers of its own. */
+  const [game, setGame] = useState<{ code: string; at: number } | null>(null)
+  /** The code they have run so, and may check. */
+  const [played, setPlayed] = useState<string | null>(null)
   const [typing, setTyping] = useState(false)
   const output = useRef<HTMLDivElement>(null)
   const [wasReset, setWasReset] = useState<string | null>(null)
@@ -128,6 +132,31 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
     import('./runner').then(all => { if (here.current) all.warmUp(latest.current.input.language) }, () => undefined)
     return () => { here.current = false }
   }, [])
+  const asks = asksSomething(input.language, wholeCode(input, code))
+  const play = () => {
+    const { context } = latest.current
+    setFailed(false)
+    setRun(null)
+    setGame(now => ({ code: typed.current, at: (now?.at ?? 0) + 1 }))
+    if (context.answer.evaluation === 'incorrect-retry') context.setAnswer({ value: { code: typed.current }, evaluation: 'unsubmitted' })
+  }
+  const endGame = () => {
+    setGame(null)
+    setPlayed(null)
+  }
+  const onPlayed = (of: string, done: CodeRun | null) => {
+    if (over) return
+    if (!done) {
+      endGame()
+      return setFailed(true)
+    }
+    setPlayed(of)
+    // It broke. Where it stopped is marked in the code, as after any run.
+    if (done.stopped && done.stopped.name !== 'EOFError') {
+      setGame(null)
+      setRun({ ...done, code: of, right: false, tests: [] })
+    }
+  }
   const going = useRef<Promise<boolean> | null>(null)
   /** Runs the code, and says whether what is written now was run. */
   const runNow = (): Promise<boolean> => {
@@ -147,6 +176,7 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
         })
         if (!here.current) return false
         setRun(done)
+        if (!done.right) endGame()
         tell({ code: done.code, right: done.right, note: done.note })
         // Typed on while it ran: what is written now has not been run, so it is not judged.
         return typed.current === done.code
@@ -169,20 +199,31 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
     if (lessonRuns) return lessonRuns()
     if (over) return
     context.cue?.('select')
-    void runNow()
+    if (asks) play()
+    else void runNow()
   }
 
-  const runNowRef = useRef(runNow)
-  runNowRef.current = runNow
-  const { beforeCheck } = context
+  const changed = code.trim() !== input.code.trim()
+  const firstRun = asks && !(changed && played === code)
+  const { beforeCheck, onWord } = context
+  useEffect(() => {
+    onWord?.(asks && lessonRuns ? firstRun ? 'Run' : 'Check' : null)
+    return () => onWord?.(null)
+  }, [onWord, asks, firstRun, lessonRuns])
+  const runs = useRef({ runNow, play, firstRun })
+  runs.current = { runNow, play, firstRun }
   useEffect(() => {
     beforeCheck?.(() => {
       tellNow.current()
       const { context: { press: oneButton }, input: { code: start } } = latest.current
       const same = typed.current.trim() === start.trim()
       if (!typed.current.trim() || (same && (!oneButton || web))) return null
+      if (oneButton && runs.current.firstRun) {
+        runs.current.play()
+        return Promise.resolve(false)
+      }
       // The program as it was given is run to see what it does. Only the learner's own is judged.
-      return runNowRef.current().then(ran => ran && !same)
+      return runs.current.runNow().then(ran => ran && !same)
     })
     return () => beforeCheck?.(null)
   }, [beforeCheck, web])
@@ -191,18 +232,20 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
   /** The lines a finished program takes. They have their room before they are written. */
   const lines = useMemo(() => Math.max(...[input.code, input.solution].map(part => wholeCode(input, part).split('\n').length)), [input])
   const pieces = useMemo(() => piecesFor(input.language, source), [input.language, source])
-  const stale = !!run && run.code !== code
+  /** What is on the screen is the learner's own game, unless the answer was shown since. */
+  const playing = game && !(over && game.code !== code) ? game : null
+  const stale = playing ? playing.code !== code : !!run && run.code !== code
   const shown = live ?? (over && !(run?.right && !stale) ? { printed: [], tests: [] } : run)
   const line = run && !stale && !live ? lineToMark(run) : null
   const cause = run?.stopped ?? run?.tests.find(test => test.stopped)?.stopped ?? null
   const why = run && cause ? stoppedInWords(cause, wholeCode(input, run.code), input.language) : ''
   const stopped = useMemo(() => (line && !over ? { line, why } : null), [line, over, why])
   const atStart = code === input.code
-  const [playing, setPlaying] = useState(false)
-  const play = lessonRuns && !playing && asksSomething(input.language, source) ? (
-    <button type="button" className="sx-code-plain" data-testid="code-play" onClick={() => setPlaying(true)}><Play aria-hidden="true" />Play It</button>
+  const runIt = asks && !playing ? (
+    <button type="button" className="sx-code-plain" data-testid="code-play" onClick={play}><Play aria-hidden="true" />Run</button>
   ) : null
-  const reset = over ? play : wasReset !== null && atStart ? (
+  const terminal = playing ? <Asking key={playing.at} code={wholeCode(input, playing.code)} focus onRun={done => onPlayed(playing.code, done)} /> : null
+  const reset = over ? runIt : wasReset !== null && atStart ? (
     <button type="button" className="sx-code-plain" data-testid="code-reset" onClick={() => { editor.current?.replace(wasReset); setWasReset(null) }}><Undo2 aria-hidden="true" />Undo Reset</button>
   ) : (
     <button type="button" className="sx-code-plain" data-testid="code-reset" disabled={atStart} onClick={() => { setWasReset(code); editor.current?.replace(input.code) }}><RotateCcw aria-hidden="true" />Reset</button>
@@ -230,7 +273,7 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
             onChange={onCode} onRun={press} onFocus={setTyping} />
         ) : <CodeView code={source} language={input.language} />}
         {web ? null : lessonRuns ? (
-          <Output language={input.language} tests={input.tests} run={run} live={live?.printed ?? null} over={over} stale={stale} failed={failed} line={line} why={why} played={over && playing ? <Asking code={source} focus /> : null}>{reset}</Output>
+          <Output language={input.language} tests={input.tests} run={run} live={live?.printed ?? null} over={over} stale={stale} failed={failed} line={line} why={why} played={terminal}>{reset}</Output>
         ) : (
           <>
             <div className="sx-code-bar">
@@ -240,7 +283,7 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
               {reset}
             </div>
             <div ref={output} className="sx-code-output" data-testid="code-output" data-stale={stale || undefined} role="log" aria-label="Output">
-              {failed && !live ? <p className="sx-code-end">The code could not be run. Check your connection, then press Run again.</p> : !shown || (over && !shown.printed.length && !run) ? <p className="sx-code-idle">{over ? 'Every test passes.' : 'Run it to see what it prints.'}</p> : (
+              {terminal ?? (failed && !live ? <p className="sx-code-end">The code could not be run. Check your connection, then press Run again.</p> : !shown || (over && !shown.printed.length && !run) ? <p className="sx-code-idle">{over ? 'Every test passes.' : 'Run it to see what it prints.'}</p> : (
                 <>
                   {shown.printed.length ? <pre>{shown.printed.join('\n')}</pre> : null}
                   {run && !live ? (
@@ -251,7 +294,7 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
                     </>
                   ) : null}
                 </>
-              )}
+              ))}
             </div>
           </>
         )}
@@ -269,7 +312,7 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
             editor.current?.blur()
             press()
             requestAnimationFrame(() => output.current?.scrollIntoView?.({ block: 'nearest' }))
-          }}><span className="sx-code-run">{web ? 'Check' : <><Play aria-hidden="true" />Run</>}</span></Key>
+          }}><span className="sx-code-run">{web || (lessonRuns && asks && !firstRun) ? 'Check' : <><Play aria-hidden="true" />Run</>}</span></Key>
         </div>
       )}
     </div>

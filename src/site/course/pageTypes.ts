@@ -45,6 +45,8 @@ export interface PageContext {
   onOwn?(reply: string | null): void
   /** A second button beside the lesson's own, for what is done as often as the learner likes, such as running a program. */
   onSide?(side: PageSide | null): void
+  /** What the lesson's own button says now, on a page whose program is run first and checked after. Null is its usual word. */
+  onWord?(word: 'Run' | 'Check' | null): void
   /** Where the lesson's foot lies, on a page that has it over its content (lesson/screen/FootBar.tsx). */
   onFoot?(place: HTMLElement | null): void
   /** The tests of the last check, for the bar. `running`: they are on their way, and late enough to say so. */
