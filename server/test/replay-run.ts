@@ -22,7 +22,7 @@ for (const lesson of plan.lessons as { id: string }[]) {
     let res = await t.call('POST', path, as, { lessonId: lesson.id, pages: tries[i]!.sent })
     used++
     // The second look: every explanation kept as it is, as often as it is asked.
-    const added = (body: any) => [...`${body.text ?? ''}\n${body.next ?? ''}`.matchAll(/Page \d+: Syntax added[^\n]*?(?=\. )/g)].map(([one]) => `note: ${one}`)
+    const added = (body: any) => [...`${body.text ?? ''}\n${body.next ?? ''}`.matchAll(/Page \d+: Syntax (?:added|took out|put)[^\n]*?(?=\.(?:\s|$))/g)].map(([one]) => `note: ${one}`)
     said.push(...added(res.body))
     while (res.status !== 200 && /Your Explanations|Some fixes are not done/.test(`${res.body.next ?? ''}${res.body.error ?? ''}`) && looks < 3) {
       res = await t.call('POST', path, as, { lessonId: lesson.id, explained: [] })
