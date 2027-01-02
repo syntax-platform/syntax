@@ -12,7 +12,7 @@ export type Moment = (typeof MOMENTS)[number]
 
 /** Syntax's own words, short, and more than one where somebody hears them often. It makes up no question of its own. */
 export const OWN_WORDS: Readonly<Record<Exclude<Moment, 'help'>, readonly string[]>> = {
-  right: ["Yes, that's right.", 'Correct.', "That's it."],
+  right: ["Yes, that's right.", "That's correct.", "That's it."],
   'right-at-last': ['Yes, you worked it out.', "That's it now."],
   'all-right': ["That's right, and you got every question on your first try."],
   wrong: ['Not yet.', 'Not quite.', "That isn't it."],

@@ -67,7 +67,7 @@ describe('what a voice says of a lesson', () => {
     expect(pageInWords(page).map(saidOf)).toEqual(['Which\nis\neven?'])
     expect(pageAloud(page).map(saidOf)).toEqual([])
     const all = allAloud(page, courseLessonTypes())
-    for (const text of ['Three\nleaves\none\nover.', 'Two\nsplits\ninto\ntwo\nones.', 'Correct.', 'Not\nyet.']) expect(all).toContain(text)
+    for (const text of ['Three\nleaves\none\nover.', 'Two\nsplits\ninto\ntwo\nones.', "That's\ncorrect.", 'Not\nyet.']) expect(all).toContain(text)
     expect(new Set(all).size).toBe(all.length)
   })
 })
