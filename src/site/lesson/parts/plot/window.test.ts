@@ -25,6 +25,9 @@ describe('how much of the plane is seen', () => {
     const wide = filledAcross(middle({ min: -5, max: 5 }), middle)
     expect(wide.x.max).toBe(-wide.x.min)
     expect(wide.x.max).toBeGreaterThan(5)
+    // On a strip it stops where its steps would no longer be as long as they are high.
+    const strip = (x: Range) => viewOf(x, { min: -3, max: 6 }, { width: 351, height: 112 }, true)
+    expect(filledAcross(strip({ min: -6, max: 6 }), strip).x).toEqual({ min: -16, max: 16 })
     const corner = at({ min: 0, max: 10 })
     expect(filledAcross(corner({ min: 0, max: 10 }), corner).x.min).toBe(0)
   })
