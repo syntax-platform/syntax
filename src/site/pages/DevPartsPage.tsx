@@ -12,6 +12,7 @@ import { noteFor } from '../lesson/screen/Note'
 import { TurnFoot } from '../lesson/parts/passage/TurnFoot'
 import { buildFromTiles, tileId, type BuildFromTilesInput } from '../lesson/parts/build-from-tiles'
 import { keypadEntry, type KeypadInput } from '../lesson/parts/keypad'
+import { workedSolution, type SolutionInput } from '@syntax-platform/course/parts'
 import { rulesOf } from '@syntax-platform/course/languages'
 import { workspaceSignature, type WorkspaceInput } from '@syntax-platform/course/parts/workspace/declaration'
 import { markOfFiles, solvedFiles } from '@syntax-platform/course/parts/workspace/run'
@@ -110,8 +111,18 @@ const LOOP_SAID: PageDoc = {
   ] },
 }
 
+const MEDIAN: SolutionInput = {
+  prompt: 'A triangle has corners $A(-4, 1)$, $B(2, 5)$ and $C(4, -2)$. What is the equation of the median from $C$?', graph: ['ABC'], find: ['y'],
+  solution: ['M = ((-4 + 2)/2, (1 + 5)/2) = (-1, 3)', 'm = (-2 - 3)/(4 - (-1)) = -1', '-2 = -1(4) + b', 'b = 2', 'y = -x + 2'],
+  why: 'The median goes from $C$ to $M(-1, 3)$, the middle of $AB$.',
+}
+
 /** Every type of question there is, with the pages States opens (core/dev/devStates.ts). */
 export function types(): Type[] {
+  const written = (id: string, name: string, input: SolutionInput, last: string): Type => {
+    const linesOf = (lines: string[]) => ({ lines: workedSolution({ ...input, solution: lines }).lines })
+    return { id, name, page: { id: `parts-${id}`, kind: 'solution', input }, answers: { chosen: held(linesOf(input.solution.slice(0, 1))), right: right(linesOf(input.solution)), wrong: wrong(linesOf([...input.solution.slice(0, -1), last])) } }
+  }
   const plot = page('plot')
   const start = startValues(plot.input as PlotInput)
   const tile = page('build-from-tiles')
@@ -185,6 +196,8 @@ export function types(): Type[] {
     { id: 'keypad', name: 'Keypad', page: pad, answers: { chosen: held(typed(padInput, ['2', '1'])), right: right(typed(padInput, padInput.worked.shown as string[])), wrong: wrong(typed(padInput, ['3', '0'])) } },
     { id: 'workspace', name: 'Workspace', page: work, answers: { chosen: held({ files: solved }), right: right({ files: solved, ran: { of: markOfFiles(solved), right: true, note: '' } }), wrong: wrong({ files: solved, ran: { of: markOfFiles(solved), right: false, note: '' } }) } },
     { id: 'workspace-java', name: 'Workspace in Java', page: { ...work, input: { ...rulesOf('java').example, worked: { ran: workspaceSignature(rulesOf('java').example) } } } },
+    written('solution', 'Work It Out on Paper', example('solution') as SolutionInput, 'y = 2(2) - 1 = 5'),
+    written('solution-graph', 'Work It Out Beside a Graph', MEDIAN, 'y = -x + 6'),
     { id: 'write', name: 'Write Code', page: write, answers: { chosen: held({ code: solution }), right: right({ code: solution, ran: { code: solution, right: true, note: '' } }), wrong: wrong({ code: slip, ran: { code: slip, right: false, note: '' } }) } },
     { id: 'run', name: 'Say What It Prints', page: page('run-code'), answers: { chosen: held({ put: [], typed: '2' }), right: right({ put: [], typed: '22' }), wrong: wrong({ put: [], typed: '18' }) } },
     { id: 'run-loop', name: 'Say What a Loop Prints', page: reads('run-loop', 'savings = 50\nfor week in range(4):\n    savings = savings + 15\nprint(savings)', '110', {

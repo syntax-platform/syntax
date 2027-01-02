@@ -85,7 +85,7 @@ it('writes nothing smaller than 14 pixels', () => {
 it('shows every offered lesson type in Dev, where it is judged', () => {
   const shown = readFileSync(path.resolve(__dirname, '../pages/DevPartsPage.tsx'), 'utf8')
   const missing = OFFERED.filter(kind => !shown.includes(`page('${kind}')`) && !shown.includes(`kind: '${kind}'`))
-  expect(missing).toEqual(['solution'])
+  expect(missing).toEqual([])
 })
 
 it('has skills that are short and name only files that are there', () => {

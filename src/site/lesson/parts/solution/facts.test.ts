@@ -18,6 +18,9 @@ describe('a story of numbers', () => {
       { say: 'The line $y = 2x + 1$ meets a **second line** at a point **3** to the right of the axis, which is where both are true at once.' }, { say: 'Let $n$ be a number so that $n > 2$.' },
     ])
   })
+  it('leaves the comma after an amount to the sentence', () => {
+    expect(storyOf('Of the \\$6000, some earns 4%, and \\$12,500, or more, earns 5%. How much is at each rate?')!.facts).toEqual([{ say: 'Of the **\\$6000**, some earns **4%**, and **\\$12,500**, or more, earns **5%**.' }])
+  })
   it('is nothing for a question by itself', () => { expect(storyOf('Solve the system by substitution.')).toBeNull() })
   it('takes two prices in a sentence for numbers, and not for the two ends of some maths', () => {
     expect(storyOf('At the pool, 4 children pay \\$25 and 2 children pay \\$16. What does one child pay?')!.facts).toEqual([{ say: 'At the pool, **4** children pay **\\$25** and **2** children pay **\\$16**.' }])
