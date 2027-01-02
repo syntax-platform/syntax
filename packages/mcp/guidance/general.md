@@ -27,7 +27,7 @@ Picture one person sitting next to you who has never seen this. Write what you'd
 
 Only the first lesson of a new course opens like this, in 3 to 6 pages:
 
-1. **What it is.** A short page on what this is and what it does for them, with one small real piece of it. Stop before the part the lessons teach: never work out the answer they came to learn to find. Don't talk about the course here.
+1. **What it is, for them.** New to the subject: what it is in plain words, with one small real piece of it. Already know it and find it hard: what goes wrong for them, in their words, and what they'll be able to do at the end. Either way, stop before the part the lessons teach.
 2. **What they will learn.** Syntax makes this page from "learn". Write none.
 3. **The first try.** From there it goes on like any lesson.
 
