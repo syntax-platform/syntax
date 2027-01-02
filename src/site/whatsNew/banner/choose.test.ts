@@ -38,7 +38,7 @@ it('tells the versions of the list apart: no two beside each other in one scene,
 })
 
 it('writes only the number on a sign', () => {
-  expect(['v1.0.0-beta.29', 'v0.2.40', 'v1.0.0-alpha.20261226.7', 'v1.0.0', undefined].map(version => numberOf({ id: 'x', version }))).toEqual(['29', '0.2.40', '7', '1.0.0', ''])
+  expect(['v1.0.0-beta.29', 'v0.2.40', 'v1.0.0', undefined].map(version => numberOf({ id: 'x', version }))).toEqual(['29', '0.2.40', '1.0.0', ''])
 })
 
 it.each([false, true])('looks only at spots that are in their picture, each with a ground (sign: %s)', sign => {
@@ -52,7 +52,7 @@ it.each([false, true])('looks only at spots that are in their picture, each with
 })
 
 it('writes the whole version, and knows a big one', () => {
-  expect(['v0.2.28', 'v0.1', 'v1.0.0-beta.9', 'v1.0.0-alpha.20261226.7', undefined].map(version => labelOf({ id: 'x', version }))).toEqual(['v0.2.28', 'v0.1', 'v1.0.0 Beta 9', 'v1.0.0 Alpha 7', ''])
+  expect(['v0.2.28', 'v0.1', 'v1.0.0-beta.9', undefined].map(version => labelOf({ id: 'x', version }))).toEqual(['v0.2.28', 'v0.1', 'v1.0.0 Beta 9', ''])
   expect(bannerOf(numbered(28)).word).toBe('v0.2.28')
   // A Beta that leads to a big version is not one.
   expect([numbered(28), numbered(0), beta(3), { ...numbered(28), big: true }].map(isBig)).toEqual([false, true, false, true])

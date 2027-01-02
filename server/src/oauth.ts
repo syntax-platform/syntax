@@ -305,8 +305,7 @@ export function oauthRoutes(db: Db, urls: OAuthUrls) {
       // A person is looking at this, not the app: Syntax's own screen says what happened and what to do.
       return c.redirect(`${urls.site}/connect?${new URLSearchParams({ problem: checked.error })}`)
     }
-    // Beta's website uses Stable's course server, so it is told which server is asking (src/site/connect/ConnectPage.tsx).
-    return c.redirect(`${urls.site}/connect?${new URLSearchParams({ ...query as Record<string, string>, server: urls.server })}`)
+    return c.redirect(`${urls.site}/connect?${new URLSearchParams(query as Record<string, string>)}`)
   })
 
   app.post('/oauth/token', async c => {

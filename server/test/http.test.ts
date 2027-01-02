@@ -93,7 +93,6 @@ describe('auth', () => {
     const ok = await t.app.request(`/oauth/authorize?${new URLSearchParams(params)}`)
     assert.equal(ok.status, 302)
     assert.match(ok.headers.get('location')!, /^http:\/\/localhost:5189\/connect\?/)
-    assert.equal(new URL(ok.headers.get('location')!).searchParams.get('server'), meta.issuer, 'the site is told which server asks')
     const declined = await t.call('POST', '/api/connect', 'user_ann', { ...params, allow: false })
     assert.equal(new URL(declined.body.redirect).searchParams.get('error'), 'access_denied')
     assert.deepEqual(meta.code_challenge_methods_supported, ['S256'])

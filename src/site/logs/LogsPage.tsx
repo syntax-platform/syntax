@@ -6,7 +6,7 @@ import { useTwoPanes } from '../ui/panes'
 import { LogView } from './LogView'
 import './logsPage.css'
 
-/** The logs on Alpha and Beta, from the foot of the menu. */
+/** The logs on Beta, from the foot of the menu. */
 export function LogsPage() {
   const [open, setOpen] = useState<string | null>(null)
   const wide = useTwoPanes()

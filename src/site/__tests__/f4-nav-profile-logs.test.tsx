@@ -248,8 +248,8 @@ describe('F4 item 5: Structured logging, ring buffer, debounced search, ErrorScr
     expect(String(writeText.mock.calls[0]?.[0])).toContain('Recent logs (30):')
   })
 
-  it('are a page on Alpha and Beta, a place of the Dev page on Dev, and nowhere on Stable', () => {
-    expect(Object.fromEntries((['stable', 'beta', 'alpha', 'dev'] as const).map(channel => [channel, hasPart('logs', channel)]))).toEqual({ stable: false, beta: true, alpha: true, dev: false })
+  it('are a page on Beta, a place of the Dev page on Dev, and nowhere on Stable', () => {
+    expect(Object.fromEntries((['stable', 'beta', 'dev'] as const).map(channel => [channel, hasPart('logs', channel)]))).toEqual({ stable: false, beta: true, dev: false })
   })
 
   it('shows the newest first, by level and by words, and copies what is shown', async () => {

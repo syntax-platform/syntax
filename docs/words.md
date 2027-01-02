@@ -49,7 +49,7 @@ The last column is what it does not mean.
 | **course, lesson, page** | The whole thing, one sitting, one step. | Each other |
 | **Dev** | The page at `/dev`, only on this computer, with States, Courses, Setup and Logs. [DevPage.tsx](../src/site/core/dev/page/DevPage.tsx) | The admin portal |
 | **States** | The Dev page's list that opens any screen as it can be. [devStates.ts](../src/site/core/dev/devStates.ts) | |
-| **Dev, Alpha, Beta, Stable** | This computer, the newest merge, what everyone uses until 1.0, what everyone uses from 1.0. [Releases](./running/releases.md) | |
+| **Dev, Beta, Stable** | This computer, what everyone uses until 1.0, what everyone uses from 1.0. [Releases](./running/releases.md) | |
 | **a link** | An address that opens on the owner's phone too. | `localhost` |
 
 Our own word: **the door**, a course's colour opening from your press to fill the screen on the way into a lesson ([lessonDoor.ts](../src/site/shell/lessonDoor.ts)).

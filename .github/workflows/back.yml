@@ -3,7 +3,7 @@ name: Go Back
 # Gives everybody the release before the newest one again, in a few minutes: docs/running/releases.md explains it.
 # It puts back the very files that release was made of, and the server's code of then. The database stays as it is: a
 # change to it only ever adds (server/test/migrations-add.test.ts), so the server before it still runs on it.
-# release.yml starts this by itself when a robot cannot play the Beta it just put live.
+# release.yml starts this by itself when a robot cannot open the Beta it just put live.
 
 on:
   workflow_dispatch:
@@ -72,7 +72,7 @@ jobs:
           node-version: 26
       # Only here may the branch live go backwards.
       - run: git push --force origin "$SHA:refs/heads/stable"
-      - run: node scripts/release.mjs server "$URL" "$SHA" stable
+      - run: node scripts/release.mjs server "$URL" "$SHA"
 
   web:
     name: Put ${{ matrix.site.url }} back
@@ -112,7 +112,7 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy ${{ matrix.site.from }} --project-name=${{ matrix.site.project }} --branch=main
-      - run: node scripts/release.mjs web "$URL" "$SHA" stable
+      - run: node scripts/release.mjs web "$URL" "$SHA"
         env:
           URL: ${{ matrix.site.url }}
 

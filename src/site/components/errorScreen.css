@@ -61,10 +61,6 @@
   color: var(--sx-ink-muted);
 }
 
-.sx-error-leave {
-  border-color: var(--sx-control-border-hover, var(--sx-border));
-}
-
 .sx-error-trace-wrap {
   width: 100%;
   max-width: 720px;

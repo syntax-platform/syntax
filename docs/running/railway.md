@@ -1,24 +1,23 @@
 ---
 title: Hosting Syntax on Railway
-description: Run Syntax's course server and Postgres database on Railway for Beta and Production.
+description: Run Syntax's course server and Postgres database on Railway for Beta and Stable.
 ---
 
 Syntax's backend (`server/`) runs as one always-on Node container beside Railway's managed Postgres database, using the root `Dockerfile`.
 
-## Release environments
+## The environment
 
-Railway hosts the two shared environments in project `syntax` (`ebb160a6-8f56-4c58-b3a7-076bac7f2e05`). Local **Dev** (`npm run dev`) runs its own isolated course server inside each worktree's `.syntax-dev/` directory and never uses Railway.
+Railway hosts one environment in project `syntax` (`ebb160a6-8f56-4c58-b3a7-076bac7f2e05`). Local **Dev** (`npm run dev`) runs its own isolated course server inside each worktree's `.syntax-dev/` directory and never uses Railway.
 
 | Environment | Purpose | Railway domain | Custom domain | Deployed by |
 |---|---|---|---|---|
-| `beta` | Alpha's server, with its own database | `https://syntax-server-beta.up.railway.app` | `https://api-beta.syntax1.one` | Railway, on every push to `main` |
 | `production` | Unified account, courses & MCP API (shared by Beta and Stable) | `https://syntax-server-production.up.railway.app` | `https://api.syntax1.one` | Railway, when a Beta or Stable release moves the branch `stable` |
 
-**Beta** and **Stable** both use `production`, so an account, its AI connections, courses and progress are the same on both. **Alpha** (`https://syntax-alpha.pages.dev`) uses the environment that is still called `beta`: a server and database change runs there first, and nothing that breaks there reaches real work.
+**Beta** and **Stable** both use `production`, so an account, its AI connections, courses and progress are the same on both. A change to the server or the database is tried in the rehearsal of the release first, on a database made for it ([Releasing Syntax](releases.md)).
 
 ## 1. Create or duplicate an environment
 
-1. In the Railway project, create or duplicate an environment (for example `railway environment new beta --duplicate production`).
+1. In the Railway project, create or duplicate an environment (for example `railway environment new trial --duplicate production`).
 2. Confirm the environment has both a **Postgres** database service and a **syntax-server** service.
 3. Decide how it is backed up (section 6). Railway's automatic backups need the Pro plan.
 
@@ -31,9 +30,9 @@ Set these variables per environment on the `syntax-server` service:
 | `PORT` | `8787` |
 | `DATABASE_URL` | Reference that environment's Postgres service (`${{Postgres.DATABASE_URL}}`) |
 | `CLERK_JWT_KEY` | Clerk instance JWKS public key in PEM format |
-| `SYNTAX_SERVER_URL` | Public server URL for this environment (`https://syntax-server-beta.up.railway.app` or `https://syntax-server-production.up.railway.app`, or the custom domain once bound) |
-| `SYNTAX_SITE_URL` | The app for this environment: `https://syntax-alpha.pages.dev` for `beta`, `https://app.syntax1.one` for `production` |
-| `SYNTAX_ORIGINS` | Comma-separated browser origins the server answers, with no trailing slash, such as `https://app.syntax1.one,https://beta.syntax1.one`. Alpha's server also names these two, because they copy a person's courses to it. Never name Alpha's address on `production`: Alpha must not reach real work |
+| `SYNTAX_SERVER_URL` | Public server URL for this environment (`https://api.syntax1.one`) |
+| `SYNTAX_SITE_URL` | Where the app is: `https://beta.syntax1.one`, and `https://app.syntax1.one` once Stable is open. The MCP's links and the sign-in of an AI go there |
+| `SYNTAX_ORIGINS` | Comma-separated browser origins the server answers, with no trailing slash, such as `https://app.syntax1.one,https://beta.syntax1.one`. Both stay while `app.syntax1.one` can be turned on |
 | `SYNTAX_ADMIN_USER_IDS` | Comma-separated Clerk user ids of Syntax's owners, who see [the portal](admin.md) |
 | `SYNTAX_ADMIN_URL` | `production` only: where the admin system is on the private network, `http://syntax-admin.railway.internal:8080`. Left out, nobody can run Syntax from inside it |
 | `SYNTAX_RATE_LIMIT_MAX` | Optional requests per IP per minute (default `240`, `0` disables) |
@@ -42,9 +41,9 @@ Migrations in `server/drizzle/` run automatically when the container starts.
 
 ## 3. Deploys come from GitHub
 
-Each environment's `syntax-server` builds from `syntax-platform/syntax` on GitHub: `beta` from `main`, `production` from the branch `stable`, which only a Beta or Stable release and Go Back move. Railway gives the server its commit (`RAILWAY_GIT_COMMIT_SHA`), `/health` reports it as `commit`, and `.github/workflows/release.yml` waits for it. Do not `railway up` by hand: a server uploaded that way reports `"commit": null`. See [Releasing Syntax](releases.md).
+`syntax-server` builds from `syntax-platform/syntax` on GitHub, from the branch `stable`, which only a Beta or Stable release and Go Back move. Railway gives the server its commit (`RAILWAY_GIT_COMMIT_SHA`), `/health` reports it as `commit`, and `.github/workflows/release.yml` waits for it. Do not `railway up` by hand: a server uploaded that way reports `"commit": null`. See [Releasing Syntax](releases.md).
 
-The rest is set on the `syntax-server` service itself, the same in both environments (Railway stops reading `railway.toml` on 1 January 2027):
+The rest is set on the `syntax-server` service itself (Railway stops reading `railway.toml` on 1 January 2027):
 
 | Setting | Value |
 |---|---|
@@ -56,14 +55,13 @@ The rest is set on the `syntax-server` service itself, the same in both environm
 
 ## 4. Bind custom domains
 
-Custom domains are bound to Railway (`api-beta.syntax1.one` for Alpha, `api.syntax1.one` for Production) with Cloudflare DNS (`CNAME` + `_railway-verify` `TXT`, DNS-only) and Cloudflare Pages hosting `syntax1.one` (`syntax-web`), `app.syntax1.one` (`syntax-app`), `beta.syntax1.one` (`syntax-beta`) and `syntax-alpha.pages.dev` (`syntax-alpha`):
+The custom domain `api.syntax1.one` is bound to Railway with Cloudflare DNS (`CNAME` + `_railway-verify` `TXT`, DNS-only) and Cloudflare Pages hosting `syntax1.one` (`syntax-web`), `app.syntax1.one` (`syntax-app`) and `beta.syntax1.one` (`syntax-beta`):
 
 ```bash
-railway domain api-beta.syntax1.one --service syntax-server --environment beta --port 8787
 railway domain api.syntax1.one --service syntax-server --environment production --port 8787
 ```
 
-Add the CNAME record Railway prints at your DNS provider. After TLS becomes active, update `SYNTAX_SERVER_URL` in each Railway environment and update the matching GitHub Actions repository variables (`SYNTAX_ALPHA_SERVER_URL` and `SYNTAX_PROD_SERVER_URL`).
+Add the CNAME record Railway prints at your DNS provider. After TLS becomes active, update `SYNTAX_SERVER_URL` on Railway and the GitHub Actions repository variable `SYNTAX_PROD_SERVER_URL`.
 
 ## 5. Verify a deployment
 
@@ -96,11 +94,11 @@ DATABASE_URL="<an empty database>" node scripts/backup.mjs load ~/syntax-backup.
 
 It first brings the empty database to the migrations the copy was made at, loads the rows, and compares the count of every table. Point `syntax-server` at it, and the server runs any newer migrations when it starts.
 
-Test this in `beta` after a schema change. A copy nobody has restored is not a backup.
+Test this on an empty database of your own after a schema change. A copy nobody has restored is not a backup.
 
 ### If the workspace moves to Pro
 
-Turn on daily and weekly backups on both Postgres services (**Backups** tab), and still take a manual one before a release with a migration.
+Turn on daily and weekly backups on the Postgres service (**Backups** tab), and still take a manual one before a release with a migration.
 
 ## 7. Release a database migration, and go back
 

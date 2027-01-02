@@ -15,9 +15,8 @@ export function hasPart(id: PartId, channel: SyntaxChannel = getChannel()): bool
   return (devSetup()?.chosen[id] as boolean | undefined) ?? on.includes(channel === 'local' ? 'dev' : channel)
 }
 
-export function getChannelLabel(channel: SyntaxChannel): 'Dev' | 'Alpha' | 'Beta' | null {
+export function getChannelLabel(channel: SyntaxChannel): 'Dev' | 'Beta' | null {
   if (channel === 'dev' || channel === 'local') return 'Dev'
-  if (channel === 'alpha') return 'Alpha'
   if (channel === 'beta') return 'Beta'
   return null
 }
