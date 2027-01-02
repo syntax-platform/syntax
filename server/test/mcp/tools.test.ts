@@ -91,6 +91,7 @@ it('connects a real MCP client, lists ~8 KB of tools, builds a course with every
       const lessonTypeName = allTypeNames[i]!
       const typeInfo = parseJson(await mcpAnn.client.callTool({ name: 'read_lesson_types', arguments: { types: lessonTypeName } }))
       pages.push({
+        say: 'Something new this time. Take a look.',
         id: `p-${i + 1}`,
         kind: lessonTypeName,
         task: typeInfo.task,
@@ -145,7 +146,7 @@ it('connects a real MCP client, lists ~8 KB of tools, builds a course with every
         summary: 'Renamed the first lesson',
         ops: [
           { op: 'lesson.rename', args: { lessonId: 'lesson-all', name: 'Every Single Kind' } },
-          { op: 'page.add', args: { lessonId: 'lesson-all', page: { id: 'p-extra', kind: 'text', input: { body: 'Added over MCP.' } } } },
+          { op: 'page.add', args: { lessonId: 'lesson-all', page: { id: 'p-extra', kind: 'text', say: 'One more page, and then it is done.', input: { body: 'Added over MCP.' } } } },
         ],
       },
     })
@@ -254,7 +255,7 @@ it('gives a small AI actionable refusals on the first try across two independent
             id: `small-ai-walk-${pass}`,
             name: `Small AI Walk ${pass}`,
             subject: 'Math',
-            lessons: [{ id: 'start', name: 'Start', pages: [{ id: 'p1', kind: firstType, task: typeInfo.task, input: typeInfo.example }] }],
+            lessons: [{ id: 'start', name: 'Start', pages: [{ id: 'p1', say: 'Here is where it starts.', kind: firstType, task: typeInfo.task, input: typeInfo.example }] }],
           },
         },
       })

@@ -1,9 +1,9 @@
-// Our robot in a lesson. It stands on its keys by the page, reads it, looks at what it reads, points and draws round what
-// it speaks of, turns to you for what is not on the page, and says what comes of an answer. It is fetched after the lesson
+// Our robot in a lesson. It stands on its keys by the page, says the page's own line when it opens, points and draws round
+// what it speaks of, and says what comes of an answer. It never reads the page out. It is fetched after the lesson
 // is on the screen; RobotPlace.tsx keeps its room.
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { PageDoc } from '@syntax-platform/course'
-import { aloud, pageAloud, saidOf, type AloudSentence } from '@syntax-platform/course/aloud'
+import { aloud, ownLine, pageAloud, saidOf, type AloudSentence } from '@syntax-platform/course/aloud'
 import { allAloud, isStuck, momentOfAnswer, saidAt } from '@syntax-platform/course/moments'
 import { prefersReducedMotion } from '../../core/theme/reducedMotion'
 import { siteLessonTypes } from '../../course/lessonTypes'
@@ -57,8 +57,8 @@ const [PAGE_MS, REPLY_MS] = [460, 420]
 /** A second answer that comes this soon after the first was not thought about. */
 const GUESS_MS = 2400
 
-/** Said, and printed nowhere. */
-const greeting = (page: PageDoc, hello: string): AloudSentence[] => (page.aloud?.some(({ when }) => when === 'hello') ? saidAt('hello', page) : aloud(hello)).map(sentence => ({ ...sentence, extra: true, rest: 450 }))
+/** Said before the first page of a lesson that has no line of its own. */
+const greeting = (page: PageDoc, hello: string): AloudSentence[] => (page.say ? [] : ownLine(hello).map(sentence => ({ ...sentence, rest: 450 })))
 
 export default function Robot(props: RobotProps) {
   const { lesson, life, courseId, page, next, turn, words, saying, verdict, misses, last, missed, working, ended, talks, onTalks, pace, hello, away, onGone } = props
@@ -69,7 +69,7 @@ export default function Robot(props: RobotProps) {
   now.current = props
   const [speaking, setSpeaking] = useState<Speaking>(null)
   const [hovered, setHovered] = useState(false)
-  const [canRead, setCanRead] = useState(false)
+  const [voiced, setVoiced] = useState(false)
   const [stands, setStands] = useState(() => life.met || !!whoComes())
   /** What it says just now that is not on the page. */
   const [told, setTold] = useState<string | undefined>()
@@ -103,20 +103,21 @@ export default function Robot(props: RobotProps) {
     return saidAt(moment, page, { reply: body, turn: spoken, stuck })
   }
 
-  // A page is read when it comes, once. Coming back to it, it is read when asked.
+  const opening = page ? pageAloud(page) : []
+  // What a page has to say is said when it comes, once. Coming back to it, it is said when asked.
   useEffect(() => {
     if (ended) return
-    const sentences = page ? [...(life.read.size || life.met && !whoComes() ? [] : greeting(page, hello)), ...pageAloud(page)] : []
-    setCanRead(false)
+    const sentences = page ? [...(life.read.size || life.met && !whoComes() ? [] : greeting(page, hello)), ...opening] : []
+    setVoiced(false)
     if (!sentences.length || life.read.has(turn)) actor.current!.stops()
     else actor.current!.say(sentences, 'page', life.met || whoComes() ? PAGE_MS : PAGE_MS + 1100)
-    if (!sentences.length) return
+    if (!page) return
     const left = new AbortController()
-    void tellingOf(sentences, courseId, left.signal).recording(0).then(first => {
+    void tellingOf(sentences.length ? sentences : saidAt('right', page), courseId, left.signal).recording(0).then(first => {
       if (left.signal.aborted) return
-      setCanRead(!!first)
+      setVoiced(!!first)
       // What it may answer with, and then the next page.
-      if (first) soon([...allAloud(page!, siteLessonTypes), ...next ? pageAloud(next).map(saidOf) : []], courseId, left.signal)
+      if (first) soon([...allAloud(page, siteLessonTypes), ...next ? pageAloud(next).map(saidOf) : []], courseId, left.signal)
     })
     return () => left.abort()
     // Only another page is read anew.
@@ -162,21 +163,22 @@ export default function Robot(props: RobotProps) {
   useEffect(() => { actor.current?.shows(sign) }, [sign])
   /** A press on it after a wrong answer asks for help: it says the author's question, and at the next press what it says
    *  at any other time. */
-  const help = page && canRead && misses && verdict !== 'right' && verdict !== 'shown' ? saidAt('help', page) : []
+  const help = page && voiced && misses && verdict !== 'right' && verdict !== 'shown' ? saidAt('help', page) : []
   const wrong = `${turn} ${misses}`, [helpedWith, setHelpedWith] = useState('')
   const helps = help.length > 0 && helpedWith !== wrong
   const unmutes = () => {
     now.current = { ...now.current, talks: true }
     if (!talks) onTalks(true)
   }
-  /** From the beginning: the reply that stands there, or else the page. */
+  /** From the beginning: the reply that stands there, or else the page's line. */
   const tells = () => {
     unmutes()
     const { say, plays } = actor.current!
     if (words && saying) return say(replied.current, 'reply', 0)
-    if (page && canRead) return say(pageAloud(page), 'page', 0)
+    if (opening.length && voiced) return say(opening, 'page', 0)
     plays('hello')
   }
+  const again = voiced && (!!(words && saying) || opening.length > 0)
   const pressed = () => {
     if (heard) return actor.current!.pauses()
     setHelpedWith(helps ? wrong : '')
@@ -184,7 +186,7 @@ export default function Robot(props: RobotProps) {
     unmutes()
     actor.current!.say(help, 'reply', 0)
   }
-  const label = heard ? (heard === 'paused' ? 'Go On' : 'Pause') : helps ? 'Ask for Help' : canRead && !ended ? 'Read This Page' : 'Say Hello'
+  const label = heard ? (heard === 'paused' ? 'Go On' : 'Pause') : helps ? 'Ask for Help' : again && !ended ? 'Say That Again' : 'Say Hello'
   return (
     <div ref={lifted} className="sx-robot-lift">
       {told ? <div className="sx-robot-says" data-under={under || undefined} aria-hidden="true"><b key={told}><Rich text={told} /></b></div> : null}
@@ -193,7 +195,7 @@ export default function Robot(props: RobotProps) {
         onPointerDown={event => event.preventDefault()} onClick={pressed}>
         <canvas ref={canvas} aria-hidden="true" />
       </button>
-      {stands && !ended ? <RobotKeys talks={talks} speaking={heard === 'speaks'} silent={!canRead && !speaking} tells={!!told} voice={voice} onTalks={talks ? () => onTalks(false) : tells} onAgain={tells} /> : null}
+      {stands && !ended ? <RobotKeys talks={talks} speaking={heard === 'speaks'} silent={!again && !speaking} tells={!!told} voice={voice} onTalks={talks ? () => onTalks(false) : tells} onAgain={tells} /> : null}
     </div>
   )
 }

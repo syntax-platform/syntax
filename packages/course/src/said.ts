@@ -17,6 +17,10 @@ export function saidIn(page: PageDoc): string {
   return said.filter(one => typeof one === 'string').join('\n')
 }
 
+const TELLS = new Set(['text', 'read-code', 'passage'])
+/** Nothing is asked on it. */
+export const onlyTells = ({ kind }: Pick<PageDoc, 'kind'>) => TELLS.has(kind)
+
 /** Without code and maths, whose names are not words a reader has to know. */
 export const proseOf = (text: string) => text.replace(/```[\s\S]*?```/g, ' ').replace(/`[^`]*`/g, ' ').replace(/\$[^$]*\$/g, ' ')
 /** Words that say a sentence is English and that no other big language has, so that Syntax never puts an English

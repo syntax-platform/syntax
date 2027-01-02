@@ -137,6 +137,9 @@ export async function setupHttp(dbUrl?: string, more?: (app: ReturnType<typeof c
   return { db, app, base, wsUrl, call, connect, close }
 }
 
+/** A page an AI may send: every one has a line for the robot. */
+export const spoken = <Page extends object>(page: Page): Page & { say?: string } => ({ say: 'Something new this time. Take a look.', ...page })
+
 // One owner may not hold two courses with the same short id, so each sample gets its own unless a test names one.
 let samples = 0
 export function sampleCourse(id = `slopes-${++samples}`) {
@@ -147,8 +150,8 @@ export function sampleCourse(id = `slopes-${++samples}`) {
     name: 'Slopes',
     subject: 'Math',
     lessons: [
-      { id: 'rise-over-run', name: 'Rise over run', pages: [{ id: 'intro', kind: 'text', input: { body: 'A slope is rise over run.' } }] },
-      { id: 'steeper', name: 'Steeper', pages: [{ id: 'compare', kind: 'text', input: { body: 'Bigger slope, steeper line.' } }] },
+      { id: 'rise-over-run', name: 'Rise over run', pages: [spoken({ id: 'intro', kind: 'text', input: { body: 'A slope is rise over run.' } })] },
+      { id: 'steeper', name: 'Steeper', pages: [spoken({ id: 'compare', kind: 'text', input: { body: 'Bigger slope, steeper line.' } })] },
     ],
   }
 }

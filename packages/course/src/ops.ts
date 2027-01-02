@@ -8,7 +8,7 @@ import { checkCourse, type Problem } from './check.js'
 import type { LessonTypes } from './lesson-types.js'
 import { onePerPlace, pathText, plainly } from './problems.js'
 import { asPassage } from './lesson-types/passage.js'
-import { extrasMended } from './extra-checks.js'
+import { VOICE_FIELDS, voiceMended } from './say-checks.js'
 
 export interface OpCall {
   op: string
@@ -248,13 +248,15 @@ const OPS = [
         pageId: z.string(),
         before: Page.shape.before.nullable(),
         mark: Page.shape.mark.nullable(),
-        aloud: Page.shape.aloud.nullable(),
+        say: Page.shape.say.nullable(),
+        point: Page.shape.point.nullable(),
+        help: Page.shape.help.nullable(),
         kind: z.string().min(1).optional(),
         task: z.string().trim().max(60, 'A task line is at most 60 characters.').optional(),
         input: z.unknown().optional(),
       })
       .strict(),
-    apply(course, { lessonId, pageId, kind, task, input, before: content, mark, aloud }) {
+    apply(course, { lessonId, pageId, kind, task, input, before: content, mark, say, point, help }) {
       const index = lessonIndex(course, lessonId)
       if (index < 0) return noLesson(course, lessonId)
       const lesson = course.lessons[index]!
@@ -262,21 +264,18 @@ const OPS = [
       if (at < 0) return noPage(lesson, pageId)
       const before = lesson.pages[at]!
       const next: PageDoc = { ...before, kind: kind ?? before.kind, input: input === undefined && !kind ? before.input : input }
-      if (content === null) delete next.before
-      else if (content) next.before = content
-      if (mark === null) delete next.mark
-      else if (mark) next.mark = mark
-      if (aloud === null) delete next.aloud
-      else if (aloud) next.aloud = aloud
+      const beside = Object.entries({ before: content, mark, say, point, help }).filter(([, sent]) => sent !== undefined) as [keyof PageDoc, unknown][]
+      for (const [field, sent] of beside) {
+        if (sent === null) delete next[field]
+        else Object.assign(next, { [field]: sent })
+      }
       if (task !== undefined) {
         if (task) next.task = task
         else delete next.task
       }
       const pages = lesson.pages.map((page, i) => (i === at ? next : page))
       const undoArgs: Record<string, unknown> = { lessonId, pageId, kind: before.kind, input: before.input }
-      if (content !== undefined) undoArgs.before = before.before ?? null
-      if (mark !== undefined) undoArgs.mark = before.mark ?? null
-      if (aloud !== undefined) undoArgs.aloud = before.aloud ?? null
+      for (const [field] of beside) undoArgs[field] = before[field] ?? null
       if (task !== undefined) undoArgs.task = before.task ?? ''
       return {
         ok: true,
@@ -416,7 +415,7 @@ function problemKey(problem: Problem, course: CourseDoc): string {
 
 const COURSE_KEYS = ['schemaVersion', 'kind', 'id', 'name', 'description', 'facts', 'subject', 'level', 'author', 'colour', 'picture', 'win', 'levelSize', 'order', 'freeOrder', 'chapters', 'lessons']
 const LESSON_KEYS = ['id', 'name', 'pages']
-const PAGE_KEYS = ['id', 'before', 'mark', 'kind', 'task', 'input', 'aloud']
+const PAGE_KEYS = ['id', 'before', 'mark', 'kind', 'task', 'say', 'point', 'input', 'help']
 
 function inOrder<T extends object>(value: T, keys: readonly string[]): T {
   const source = value as Record<string, unknown>
@@ -513,13 +512,13 @@ export function passagesInOps(course: CourseDoc, calls: readonly OpCall[]): { ca
   }
 }
 
-/** The edits as an AI sent them, with the extras of each page fitted to it: a page whose words change may lose the place
- *  of one. It comes before the shape is checked, so it trusts nothing. */
-export function extrasInOps(course: CourseDoc, sent: unknown): { calls: unknown; notes: string[] } {
+/** The edits as an AI sent them, with what the robot says fitted to each page: one whose words change may lose what
+ *  was pointed at. It comes before the shape is checked, so it trusts nothing. */
+export function voiceInOps(course: CourseDoc, sent: unknown): { calls: unknown; notes: string[] } {
   const notes: string[] = []
   if (!Array.isArray(sent)) return { calls: sent, notes }
   const mended = (page: any) => {
-    const done = extrasMended(page)
+    const done = voiceMended(page)
     notes.push(...done.notes.map(note => `${String(page?.id)}: ${note}`))
     return done.page
   }
@@ -530,11 +529,12 @@ export function extrasInOps(course: CourseDoc, sent: unknown): { calls: unknown;
     if (op === 'lesson.add') return { op, args: { ...args, ...(args.firstPage ? { firstPage: mended(args.firstPage) } : {}), ...(Array.isArray(args.pages) ? { pages: args.pages.map(mended) } : {}) } }
     if (op !== 'page.set') return call
     const now = course.lessons.find(lesson => lesson.id === args.lessonId)?.pages.find(page => page.id === args.pageId)
-    const had = args.aloud === undefined ? now?.aloud : args.aloud
-    if (!had) return call
-    const before = args.before === undefined ? now?.before : args.before
-    const { aloud = null } = mended({ id: args.pageId, kind: args.kind ?? now?.kind, ...(before ? { before } : {}), input: args.input ?? now?.input, aloud: had })
-    return JSON.stringify(aloud) === JSON.stringify(had) ? call : { op, args: { ...args, aloud } }
+    if (!now) return call
+    const before = args.before === undefined ? now.before : args.before
+    const had = Object.fromEntries(VOICE_FIELDS.flatMap(field => { const one = args[field] === undefined ? now[field] : args[field]; return one === undefined || one === null ? [] : [[field, one]] }))
+    const fitted = mended({ id: args.pageId, kind: args.kind ?? now.kind, ...(before ? { before } : {}), input: args.input ?? now.input, ...had })
+    const changed = VOICE_FIELDS.filter(field => JSON.stringify(fitted[field]) !== JSON.stringify(had[field]))
+    return changed.length ? { op, args: { ...args, ...Object.fromEntries(changed.map(field => [field, fitted[field] ?? null])) } } : call
   })
   return { calls, notes }
 }

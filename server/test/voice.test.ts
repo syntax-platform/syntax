@@ -11,7 +11,7 @@ const page = (id: string, body: string) => ({ id, kind: 'text', input: { body } 
 const asks = { id: 'asks', kind: 'choose-one', input: { prompt: 'What is half of $4x$?', choices: [{ id: 'a', label: '$2x$' }, { id: 'b', label: '$8x$', hint: 'That is twice as much.' }], answer: 'a', why: 'Half of four is two.' } }
 const course = (body: string, second = 'The second lesson.') => ({
   schemaVersion: 1, kind: 'course', id: 'halves', name: 'Halves',
-  lessons: [{ id: 'one', name: 'One', pages: [{ ...page('says', body), aloud: [{ say: 'Only said.' }] }, asks] }, { id: 'two', name: 'Two', pages: [page('more', second), { ...asks, id: 'again' }] }],
+  lessons: [{ id: 'one', name: 'One', pages: [{ ...page('says', 'Printed and never said.'), say: body }, asks] }, { id: 'two', name: 'Two', pages: [page('more', second), { ...asks, id: 'again' }] }],
 })
 const saids = (text: string) => aloud(text).map(saidOf)
 
@@ -49,10 +49,11 @@ test('a course gets all its sound by itself, the first lesson first, and only wh
     assert.deepEqual(await ask(saids(first)), { recordings: [null, null], more: false })
     const made = await call('POST', '/api/courses', 'user_a', { course: course(first) })
     assert.equal(made.status, 201, JSON.stringify(made.body))
-    const all = [...saids(first), 'Only\nsaid.', ...saids('What is half of $4x$? Half of four is two. That is twice as much.'), 'Correct.', ...saids('The second lesson.')]
+    const all = [...saids(first), ...saids('Half of four is two. That is twice as much.'), 'Correct.', ...saids('The second lesson.')]
     await until(async () => (await ask(all)).recordings.every(Boolean))
-    assert.ok(voice.asked.indexOf('Only said.') < voice.asked.indexOf('The second lesson.'))
+    assert.ok(voice.asked.indexOf('Each part is a half.') < voice.asked.indexOf('The second lesson.'))
     assert.equal(new Set(voice.asked).size, voice.asked.length)
+    assert.ok(!voice.asked.some(one => one.includes('Printed')))
 
     const [one] = (await ask(saids(first))).recordings
     assert.deepEqual([one!.words.length, one!.mouth], [5, '0099'])
@@ -64,7 +65,7 @@ test('a course gets all its sound by itself, the first lesson first, and only wh
     await until(() => voice.asked.includes("That's not it."))
     await new Promise(ok => setTimeout(ok, 100))
     const before = voice.asked.length
-    const edit = await call('POST', `/api/courses/${made.body.id}/ops`, 'user_a', { ops: [{ op: 'page.set', args: { lessonId: 'one', pageId: 'says', input: { body: 'Cut a cake in two. Both parts are as big.' } } }], baseVersion: 1 })
+    const edit = await call('POST', `/api/courses/${made.body.id}/ops`, 'user_a', { ops: [{ op: 'page.set', args: { lessonId: 'one', pageId: 'says', say: 'Cut a cake in two. Both parts are as big.' } }], baseVersion: 1 })
     assert.equal(edit.status, 200, JSON.stringify(edit.body))
     await until(async () => (await ask(saids('Both parts are as big.'))).recordings.every(Boolean))
     assert.deepEqual(voice.asked.slice(before), ['Both parts are as big.'])

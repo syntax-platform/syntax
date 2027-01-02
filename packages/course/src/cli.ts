@@ -89,7 +89,7 @@ function makeNew([id, name]: string[]) {
   needs('new', id && name)
   const course: CourseDoc = {
     ...newCourse(id!, name!),
-    lessons: [{ id: 'first-lesson', name: 'First Lesson', pages: [{ id: 'intro', kind: 'text', input: { body: 'Write the first idea here.' } }] }],
+    lessons: [{ id: 'first-lesson', name: 'First Lesson', pages: [{ id: 'intro', kind: 'text', say: 'Here is where it starts.', input: { body: 'Write the first idea here.' } }] }],
   }
   const checked = checkCourse(course, lessonTypes)
   if (!checked.ok) fail(checked.problems.map(p => `${p.at}: ${p.message}`).join('\n'))

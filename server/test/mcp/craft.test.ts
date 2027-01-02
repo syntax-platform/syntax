@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { after, before, it } from 'node:test'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
-import { setupHttp } from './setup.ts'
+import { setupHttp, spoken } from './setup.ts'
 
 let t: Awaited<ReturnType<typeof setupHttp>>
 before(async () => (t = await setupHttp()))
@@ -16,8 +16,8 @@ const callTool = async (client: Client, name: string, args: object) => {
   return /## The Second Look/.test(first.content[0].text) ? call() : first
 }
 
-const read = (id: string) => ({ id, kind: 'text', input: { body: 'A loop asks its question again after every round, and runs once more while the answer is yes. So something inside has to change each time, because an answer that never changes never lets the loop end.' } })
-const ask = (id: string, hint?: string, prompt = 'What is printed last?') => ({
+const read = (id: string) => spoken({ id, kind: 'text', input: { body: 'A loop asks its question again after every round, and runs once more while the answer is yes. So something inside has to change each time, because an answer that never changes never lets the loop end.' } })
+const ask = (id: string, hint?: string, prompt = 'What is printed last?') => spoken({
   id, kind: 'choose-one',
   input: { prompt, answer: 'four', why: 'At 5 the test fails.', choices: [{ id: 'four', label: 'The four' }, { id: 'five', label: 'The five', ...(hint ? { hint } : {}) }] },
 })
@@ -88,7 +88,7 @@ it('takes an AI from its request to a finished course, telling it each next step
   const kept = await call('plan_course', plan)
   const courseId = /courseId "([^"]+)"/.exec(kept.text)![1]
   const shed = (id: string, prompt?: string, scene = 'Orange rust grows on a bike in a wet shed.') => ({ ...ask(id, 'You looked at the iron alone. Where is the water?', prompt), before: [{ text: scene }] })
-  const steps = { id: 'steps', kind: 'put-in-order', input: { prompt: 'How does it happen?', items: ['Rain falls', 'Iron stays wet', 'Rust grows'].map((label, n) => ({ id: `s${n}`, label })), why: 'Water comes first.' } }
+  const steps = { say: 'Put them in turn.', id: 'steps', kind: 'put-in-order', input: { prompt: 'How does it happen?', items: ['Rain falls', 'Iron stays wet', 'Rust grows'].map((label, n) => ({ id: `s${n}`, label })), why: 'Water comes first.' } }
   const first = await call('write_lesson', { courseId, lessonId: 'the-orange-bike', pages: [read('open'), read('next'), shed('a'), steps, shed('b', 'Which nail stays grey longest?', 'Two nails lie in a dry box and two rust in a bucket.')] })
   assert.equal(first.refused, false, first.text)
   assert.match(first.next!, /lessonId "keep-it-out"/)
@@ -152,8 +152,8 @@ it('resumes SNC2D optics in a fresh browser client and finishes only after the r
     const { courseId } = kept
     assert.equal(typeof courseId, 'string')
     assert.equal(kept.nextLessonId, 'the-normal')
-    const explain = (body: string) => ({ kind: 'text', body })
-    const angle = (prompt: string, answer: number, slip: number, whyRight: string) => ({
+    const explain = (body: string) => spoken({ kind: 'text', body })
+    const angle = (prompt: string, answer: number, slip: number, whyRight: string) => spoken({
       kind: 'keypad', prompt, sameAs: String(answer), form: 'number', whyRight,
       mistakes: [{ entry: String(slip), say: 'That angle is measured from the surface. The surface and normal meet at 90 degrees.' }],
     })
@@ -211,8 +211,8 @@ it('rejects a Python-only task in JavaScript and accepts a corrected two-page le
     assert.doesNotMatch(kept.text, /- write-code: .*python/)
     const task = { courseId: kept.courseId, lessonId: kept.nextLessonId }
     const draft = await call('write_lesson', { ...task, pages: [
-      { kind: 'text', body: 'In JavaScript, `console.log(8 + 2)` prints 10. JavaScript adds 8 and 2 before it prints the result.' },
-      { kind: 'write-code', language: 'python', prompt: 'Print the total of `price` and 3 for delivery.', above: 'price = 12', code: 'print(price)', solution: 'print(price + 3)', why: 'Delivery adds 3 to the price before the total is printed.', tests: [{ prints: '15' }, { when: { price: 6 }, prints: '9' }] },
+      { say: 'Here is a sum inside a print.', kind: 'text', body: 'In JavaScript, `console.log(8 + 2)` prints 10. JavaScript adds 8 and 2 before it prints the result.' },
+      { say: 'This one is yours to finish.', kind: 'write-code', language: 'python', prompt: 'Print the total of `price` and 3 for delivery.', above: 'price = 12', code: 'print(price)', solution: 'print(price + 3)', why: 'Delivery adds 3 to the price before the total is printed.', tests: [{ prints: '15' }, { when: { price: 6 }, prints: '9' }] },
     ] })
     assert.ok(draft.failed, draft.text)
     assert.match(draft.text, /in python/)
@@ -227,7 +227,7 @@ it('rejects a Python-only task in JavaScript and accepts a corrected two-page le
     assert.ok(!next.failed, next.text)
     const teach = 'The price is 12. A discount of 2 would leave 10 because the customer pays 2 less. The starter code still prints the full price.'
     const guided = await call('write_lesson', { courseId: kept.courseId, lessonId: next.nextLessonId, pages: [
-      { kind: 'write-code', language: 'javascript', teach, prompt: 'Print the price after a discount of 4.', above: 'let price = 12', code: 'console.log(price)', solution: 'console.log(price - 4)', tests: [{ prints: '8' }, { when: { price: 7 }, prints: '3' }], why: 'The discount reduces the price by 4.' },
+      { say: 'This one is yours to finish.', kind: 'write-code', language: 'javascript', teach, prompt: 'Print the price after a discount of 4.', above: 'let price = 12', code: 'console.log(price)', solution: 'console.log(price - 4)', tests: [{ prints: '8' }, { when: { price: 7 }, prints: '3' }], why: 'The discount reduces the price by 4.' },
     ] })
     assert.ok(!guided.failed, guided.text)
     const saved = (await t.call('GET', `/api/courses/${kept.courseId}`, 'user_js_runtime')).body.course

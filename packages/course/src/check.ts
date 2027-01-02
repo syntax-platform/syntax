@@ -2,7 +2,7 @@
 // write instead. The same code runs in Syntax, in Canvas, in the CLI and behind the MCP.
 import type { z } from 'zod'
 import { Course, type CourseDoc } from './doc.js'
-import { extraFaults } from './extra-checks.js'
+import { voiceFaults } from './say-checks.js'
 import type { LessonTypes } from './lesson-types.js'
 import { advice, describeIssue, pathText, plainly, type Problem } from './problems.js'
 
@@ -16,11 +16,8 @@ export const courseFixes = {
   'unknown-kind': 'Choose an installed kind from the list.',
   'missing-why': 'Add a sentence explaining the answer in why.',
   'empty-course': 'Add at least one lesson.',
-  'aloud-when': 'Leave "when" out to say it after the page, or move it to a page that asks something.',
-  'aloud-help': 'Keep one "help" on the page, with one question in it.',
-  'aloud-after': 'Copy a sentence of the page into "after", or leave it out to say this last.',
-  'aloud-point': 'Copy what it points at from the page, or leave "point" out.',
-  'aloud-answer': 'Say something that helps them think, or put it on a page that explains.',
+  'point-not-there': 'Copy what it points at from the page, or leave "point" out.',
+  'help-wrong': 'Ask one thing that helps them think, on a page that asks something, or leave "help" out.',
 }
 
 export type CheckResult =
@@ -76,8 +73,7 @@ export function checkCourse(input: unknown, lessonTypes: LessonTypes): CheckResu
       else if (lessonType.warnWithoutWhy && missingWhy(input.data)) {
         warnings.push({ ...advice(courseFixes, 'missing-why'), at: `${at}.input.why`, message: 'Add "why": one sentence the learner reads after answering.' })
       }
-      if (pi && page.aloud?.some(({ when }) => when === 'hello')) warnings.push({ ...advice(courseFixes, 'aloud-when'), at: `${at}.aloud`, message: 'A lesson says "hello" on its first page only, so this is never said.', fix: 'Move it to the first page of the lesson, or leave it out.' })
-      if (input.success && page.aloud) warnings.push(...extraFaults(page).map(({ n, field, code, message }) => ({ ...advice(courseFixes, code), at: `${at}.aloud[${n}].${field}`, message })))
+      if (input.success) warnings.push(...voiceFaults(page).map(({ field, code, message }) => ({ ...advice(courseFixes, code), at: `${at}.${field}`, message })))
     })
   })
 

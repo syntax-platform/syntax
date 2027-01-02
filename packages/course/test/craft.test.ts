@@ -6,15 +6,15 @@ import { workPage } from '../src/work/index.js'
 import { LESSON_TYPES, offeredOf } from '../src/offered.js'
 
 const lessonTypes = courseLessonTypes()
-const read = (id: string, body = 'A loop runs its body again and again.') => ({ id, kind: 'text', input: { body } }) as PageDoc
+const read = (id: string, body = 'A loop runs its body again and again.') => ({ id, kind: 'text', say: 'Here is the next thing.', input: { body } }) as PageDoc
 const ask = (id: string, input: object = {}) => ({
-  id, kind: 'choose-one',
+  id, kind: 'choose-one', say: 'Same program, another line.',
   input: {
     prompt: `What does line ${id.charCodeAt(0)} print?`, answer: 'a', why: 'The cut drops the decimals.',
     choices: [{ id: 'a', label: '7' }, { id: 'b', label: '8', hint: 'That rounds up. A cast does not.' }], ...input,
   },
 }) as PageDoc
-const order = (id: string) => ({ id, kind: 'put-in-order', input: lessonTypes.get('put-in-order')!.example }) as PageDoc
+const order = (id: string) => ({ id, kind: 'put-in-order', say: 'Now put them in a row.', input: lessonTypes.get('put-in-order')!.example }) as PageDoc
 const course = (...pages: PageDoc[]) => {
   const checked = checkCourse({ schemaVersion: 1, kind: 'course', id: 'c', name: 'C', lessons: [{ id: 'l', name: 'Loops', pages }] }, lessonTypes)
   if (!checked.ok) throw new Error(checked.problems[0]!.message)
@@ -52,7 +52,7 @@ describe('craftProblems', () => {
     expect(codes(ask('a', { prompt: 'What does this program print?' }))).toEqual(['code-not-shown'])
     expect(codes(ask('a', { prompt: 'What does this print?\n\n```java\nSystem.out.println("Hi");\n```' }))).toEqual(['fence-in-question'])
     expect(codes({ ...ask('a'), before: [{ text: 'word '.repeat(96) }] })).toEqual(['page-heavy'])
-    const many = { id: 'm', kind: 'match-pairs', input: lessonTypes.get('match-pairs')!.example } as PageDoc
+    const many = { id: 'm', kind: 'match-pairs', say: 'Your turn now.', input: lessonTypes.get('match-pairs')!.example } as PageDoc
     expect(codes(ask('a'), many, ask('c'), ask('d'))).toEqual(['only-choosing'])
     expect(codes(read('a', 'Java runs on:\n\n• phones\n• servers\n• games'))).toEqual([])
     expect(codes(ask('a', { prompt: 'Which of these are reasons the tutorial gives for using Java?' }))).toEqual(['asks-about-the-text'])
@@ -84,7 +84,7 @@ describe('craftProblems', () => {
   })
 
   it('asks nothing that the example an AI copies does not do', () => {
-    for (const lessonType of offeredOf(lessonTypes).list()) expect(codes({ id: 'a', kind: lessonType.kind, input: 'half' in LESSON_TYPES[lessonType.kind]! ? lessonType.authoring!.example : lessonType.example } as PageDoc), lessonType.kind).toEqual([])
+    for (const lessonType of offeredOf(lessonTypes).list()) expect(codes({ id: 'a', kind: lessonType.kind, say: 'Your turn now.', input: 'half' in LESSON_TYPES[lessonType.kind]! ? lessonType.authoring!.example : lessonType.example } as PageDoc), lessonType.kind).toEqual([])
   })
 
   it('leaves ordinary words alone: a lesson may be the subject, and a hint may repeat the question', () => {
@@ -95,7 +95,7 @@ describe('craftProblems', () => {
 
   it('sees a hint on a pair that names its partner', () => {
     const input = lessonTypes.get('match-pairs')!.example as { prompt: string; pairs: { hint?: string }[] }
-    const hinted = (hint: string) => codes({ id: 'm', kind: 'match-pairs', input: { ...input, pairs: [{ ...input.pairs[0], hint }, ...input.pairs.slice(1)] } } as PageDoc)
+    const hinted = (hint: string) => codes({ id: 'm', kind: 'match-pairs', say: 'Your turn now.', input: { ...input, pairs: [{ ...input.pairs[0], hint }, ...input.pairs.slice(1)] } } as PageDoc)
     expect(hinted('Its slope is 1/2.')).toEqual(['hint-gives-answer'])
     expect(hinted('It climbs less than it goes along.')).toEqual([])
   })
@@ -107,8 +107,8 @@ describe('craftProblems', () => {
     for (const file of files) {
       const checked = checkCourse(upgradeCourse(JSON.parse(readFileSync(new URL(file, folder), 'utf8'))).input, courseLessonTypes())
       if (!checked.ok) throw new Error(`${file}: ${JSON.stringify(checked.problems.slice(0, 2))}`)
-      // They were written before some lesson types were gated, and open as they are (N239).
-      expect(craftProblems(checked.course, lessonTypes).filter(problem => problem.code !== 'kind-not-offered'), file).toEqual([])
+      // They were written before some lesson types were gated and before the robot had a line, and open as they are (N239).
+      expect(craftProblems(checked.course, lessonTypes).filter(({ code }) => code !== 'kind-not-offered' && code !== 'say-missing'), file).toEqual([])
     }
   })
 })

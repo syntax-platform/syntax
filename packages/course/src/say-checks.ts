@@ -1,0 +1,133 @@
+// What is wrong with what the robot says on a page (`say`, `point` and `help` in doc.ts). A `say` that is missing, long, a
+// reading of the page or its answer is a fault of a new page (craft.ts). A `point` or a `help` that does not fit is never
+// worth a lesson: it is left out, with a word on what stands there instead.
+import { answerOf } from './certain.js'
+import type { PageDoc } from './doc.js'
+import { bare, closest, pointsTo, seenOn, strings, type Axis } from './point.js'
+import { onlyTells, saidIn, wordCount } from './said.js'
+
+type Loose = Record<string, any>
+/** Below this, naming the closest helps nobody. */
+const CLOSE = 0.45
+
+const clipped = (text: string) => { const flat = text.replace(/\s+/g, ' ').trim(); return flat.length > 60 ? `${flat.slice(0, 57).trimEnd()}...` : flat }
+const quoted = (text: string) => `"${clipped(text)}"`
+const nearest = (wanted: string, all: string[]) => { const near = closest(wanted, all); return near && near.how >= CLOSE ? ` The closest is ${quoted(near.text)}.` : '' }
+
+/** What there is to point at, for somebody who named something else. */
+function pointTrouble(page: PageDoc, point: string): string | null {
+  if (pointsTo(page, point)) return null
+  const { texts, programs, graph, table, picture } = seenOn(page)
+  const lines = Math.max(0, ...programs.map(program => program.split('\n').length))
+  const axis = ({ x, y }: { x?: Axis; y?: Axis }) => (x && y ? ` with x from ${x.min} to ${x.max} and y from ${y.min} to ${y.max}` : '')
+  const can = ['words copied from the page', ...(lines ? [`line 1 to ${lines}`] : []), ...(graph ? [`graph, a place like (2, 5)${axis(graph)}`] : []), ...(table ? ['table'] : []), ...(picture && !graph ? ['picture'] : [])]
+  const pieces = [...texts.flatMap(text => [...text.replace(/([.!?:])\s+/g, '$1\n').split('\n'), ...[...text.matchAll(/\$([^$]+)\$|`([^`]+)`|\*\*([^*]+)\*\*/g)].map(found => found[1] ?? found[2] ?? found[3] ?? '')]), ...programs.flatMap(program => program.split('\n'))]
+  return `${quoted(point)} is not on this page.${nearest(point, pieces)} "point" takes ${can.join('; ')}.`
+}
+
+const SHORT = 3
+const spaced = (text: string) => ` ${text.toLowerCase().replace(/[`$*\\]/g, '').replace(/[^\p{L}\p{N}./%+−-]+/gu, ' ').replace(/[.](?=\s|$)/g, ' ').trim()} `
+/** Whether this names the answer of the page. One that names another choice too leaves the choosing to the learner. */
+function tellsAnswer(page: PageDoc, said: string): boolean {
+  if (onlyTells(page)) return false
+  const input = (page.input ?? {}) as Loose
+  const answer = answerOf({ ...page, input }).replace(/[`$*\\]/g, '').trim()
+  if (!answer || /^[[{"]/.test(answer)) return false
+  const names = spaced(answer), heard = spaced(said)
+  if (names.trim().length < SHORT && !/^ \d/.test(names)) return false
+  const asked = spaced([input.prompt, ...(page.before ?? []).map(part => ('text' in part ? part.text : ''))].join(' '))
+  const others = (Array.isArray(input.choices) ? input.choices : []).map((one: Loose) => spaced(String(one?.label ?? ''))).filter((one: string) => one.trim() && one !== names)
+  return heard.includes(names) && !asked.includes(names) && !others.some((one: string) => heard.includes(one))
+}
+
+/** The most words of a `say`: on a page that asks, and on one that tells. */
+export const SAY_WORDS = { asks: 20, tells: 45 } as const
+/** Words in common with the page are no fault: "now find the cost of that same point" has most of them. Read out in the
+ *  page's own order, this much of it, and at least so many, it is the page read aloud. */
+const [READ_OUT, READ_WORDS] = [0.75, 5]
+const wordsOf = (text: string) => text.toLowerCase().replace(/['’`$*_]/g, '').match(/[\p{L}\p{N}]+/gu) ?? []
+/** As many words in a row as stand on the page in the same order. */
+function runOf(said: readonly string[], page: readonly string[]): number {
+  let most = 0, above = page.map(() => 0)
+  for (const word of said) above = page.map((one, n) => { const run = one === word ? (n ? above[n - 1]! : 0) + 1 : 0; most = Math.max(most, run); return run })
+  return most
+}
+
+export const sayFixes = {
+  'say-missing': 'Add "say" beside "kind": in 6 to 20 words, what is new since the last page and what to do now.',
+  'say-long': 'Say only what is new since the last page and what to do now.',
+  'say-reads-page': 'The learner has read the page. Say what is new since the last one and what to do with it now.',
+  'say-answer': 'Say what to look at or do, and let them find it.',
+}
+export type SayCode = keyof typeof sayFixes
+/** What is wrong with the line the robot says when this page opens. */
+export function sayFault(page: PageDoc): { code: SayCode; message: string } | null {
+  const { say } = page
+  if (!say) return { code: 'say-missing', message: 'The robot has nothing to say when this page opens.' }
+  const most = onlyTells(page) ? SAY_WORDS.tells : SAY_WORDS.asks, long = wordCount(say)
+  if (long > most) return { code: 'say-long', message: `"say" is ${long} words, and ${most} is the most on a page that ${onlyTells(page) ? 'tells' : 'asks'}.` }
+  if (onlyTells(page)) return null
+  const said = wordsOf(say), run = runOf(said, wordsOf(saidIn(page)))
+  if (run >= READ_WORDS && run > said.length * READ_OUT) return { code: 'say-reads-page', message: `${quoted(say)} only reads the page out.` }
+  return tellsAnswer(page, say) ? { code: 'say-answer', message: `${quoted(say)} says the answer before the learner has tried.` } : null
+}
+
+const ONE_QUESTION = /^[^?]*\?["'”’)*]*$/
+export interface VoiceFault { field: 'point' | 'help' | 'help.point'; code: 'point-not-there' | 'help-wrong'; message: string }
+/** What of `point` and `help` does not fit this page. */
+export function voiceFaults(page: PageDoc): VoiceFault[] {
+  const { say, point, help } = page, found: VoiceFault[] = []
+  const lost = point === undefined ? null : say ? pointTrouble(page, point) : 'It is pointed at while "say" is said, and there is none.'
+  if (lost) found.push({ field: 'point', code: 'point-not-there', message: lost })
+  if (!help) return found
+  const wrong = onlyTells(page) ? 'This page asks nothing, so nobody is stuck on it.'
+    : !ONE_QUESTION.test(help.ask) ? '"help" asks one thing and ends with its question mark, such as "How many rides did you count?".'
+    : tellsAnswer(page, help.ask) ? 'It holds the answer.' : null
+  if (wrong) return [...found, { field: 'help', code: 'help-wrong', message: wrong }]
+  const gone = help.point === undefined ? null : pointTrouble(page, help.point)
+  return gone ? [...found, { field: 'help.point', code: 'point-not-there', message: gone }] : found
+}
+
+const [LONGEST_ASK, LONGEST_POINT] = [200, 200]
+const pointRead = (point: unknown) => (typeof point === 'string' && bare(point) ? { point: point.trim().slice(0, LONGEST_POINT) } : {})
+/** `help` as somebody meant it: the question alone, or under another name. */
+function helpRead(sent: unknown): PageDoc['help'] {
+  const one = Array.isArray(sent) ? sent[0] : sent
+  const { ask, say, question, text, point } = (typeof one === 'string' ? { ask: one } : one ?? {}) as Loose
+  const [asked] = strings([ask, say, question, text])
+  return asked && asked.trim().length <= LONGEST_ASK ? { ask: asked.trim(), ...pointRead(point) } : undefined
+}
+/** What the robot says and does on a page, beside what is printed there. */
+export const VOICE_FIELDS = ['say', 'point', 'help'] as const
+
+type Sent = { say?: unknown; point?: unknown; help?: unknown; input?: unknown }
+/** A page as an AI sent it, with what the robot says fitted to it, and what was left out and why. */
+export function voiceMended<P extends Sent>(sent: P): { page: P; notes: string[] } {
+  if (!sent?.input || typeof sent.input !== 'object' || VOICE_FIELDS.every(field => sent[field] === undefined)) return { page: sent, notes: [] }
+  const { say: saying, point: pointing, help: helping, ...rest } = sent
+  const say = strings(Array.isArray(saying) ? saying : [saying]).map(line => line.trim()).join(' '), help = helpRead(helping)
+  const page = { ...rest, ...(say ? { say } : {}), ...pointRead(pointing), ...(help ? { help } : {}) } as unknown as PageDoc
+  const notes = helping && !help ? [`"help" was left out: send { "ask": one question, "point": what it is about }.`] : []
+  for (const { field, message } of voiceFaults(page)) {
+    notes.push(`"${field}" was left out. ${message}`)
+    if (field === 'help.point') delete page.help!.point
+    else delete page[field]
+  }
+  return { page: page as unknown as P, notes }
+}
+
+/** A whole course as it is sent, each page with what the robot says fitted to it. */
+export function withVoiceMended<C>(course: C): { course: C; notes: string[] } {
+  const notes: string[] = []
+  const lessons = (course as { lessons?: unknown } | null)?.lessons
+  if (!Array.isArray(lessons)) return { course, notes }
+  const mended = lessons.map((lesson, li) => (Array.isArray(lesson?.pages) ? { ...lesson, pages: lesson.pages.map((page: Sent, pi: number) => {
+    const done = voiceMended(page)
+    notes.push(...done.notes.map(note => `lessons[${li}].pages[${pi}]: ${note}`))
+    return done.page
+  }) } : lesson))
+  return { course: { ...course, lessons: mended }, notes }
+}
+
+/** What an AI is told of it, with every other field of a page. */
+export const VOICE_IN_WORDS = `Every page has "say" beside "kind": what the robot says when it opens, in 6 to ${SAY_WORDS.asks} words that are not printed: what is new since the last page, then what to do. Up to ${SAY_WORDS.tells} where nothing is asked. "point"? is what it points at then: words of the page, "line 3", "(2, 5)", graph, table or picture. "help"? is { "ask": one question back for somebody who is stuck, without the answer, "point"? }.`

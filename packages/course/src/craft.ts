@@ -14,9 +14,11 @@ import type { LessonTypes } from './lesson-types.js'
 import { lostMarks } from './lesson-types/passage.js'
 import type { Problem } from './problems.js'
 import { ALL_OFFERED, gateOf, somethingToMake, wordsFor, type Offers } from './offered.js'
+import { sayFault, sayFixes } from './say-checks.js'
 import { saidIn, TELLING, wordCount } from './said.js'
 
 export const craftFixes = {
+  ...sayFixes,
   'reading-run': 'Put a page to do after the first or second of them, so the learner uses each thing as they meet it.',
   'reading-most': 'Add pages where the learner uses what was just explained.',
   'reading-long': 'Say what it is and why, about the case they just did, and stop there. Give the next thing a page to do.',
@@ -276,6 +278,7 @@ export function craftProblems(course: Pick<CourseDoc, 'lessons'>, lessonTypes: L
       const found = problem(`lessons[${li}].pages[${pi}]`, 'kind-not-offered', `New pages are not made as ${gate?.what ?? page.kind}.`, gate && `Use ${gate.instead} instead.`)
       return [found.fix ? found : { ...found, fix: wordsFor(craftFixes['kind-not-offered'], offers) }]
     }),
+    ...lesson.pages.flatMap((page, pi) => { const fault = sayFault(page); return fault ? [problem(`lessons[${li}].pages[${pi}].say`, fault.code, fault.message)] : [] }),
     ...lesson.pages.flatMap((page, pi) => pageProblems(page, lessonTypes, li === 0).map(({ code, field, message, fix }) => problem(`lessons[${li}].pages[${pi}].${field === 'before' ? field : `input.${field}`}`, code, message, fix))),
   ])
 }

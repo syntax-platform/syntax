@@ -23,7 +23,7 @@ export interface SitePrefs {
   showPlan: boolean
   /** The Hint button of a lesson. Kept on this device. */
   showHints: boolean
-  /** The robot of a lesson: it reads aloud, only moves, or is not there. Kept on this device. */
+  /** The robot of a lesson: it talks, only moves, or is not there. Kept on this device. */
   robot: 'talks' | 'quiet' | 'away'
   /** How fast it talks. Kept on this device. */
   pace: Pace

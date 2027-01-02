@@ -26,8 +26,8 @@ describe.each(Object.keys(EXAMPLE_LESSONS) as (keyof typeof EXAMPLE_LESSONS)[])(
     const checked = checkCourse(worked.course, lessonTypes)
     expect(worked.problems).toEqual([])
     expect(checked.ok ? [] : checked.problems).toEqual([])
-    // They were written before some of their types ended, and no AI is shown them.
-    expect(craftProblems(course, lessonTypes).filter(({ code }) => code !== 'kind-not-offered')).toEqual([])
+    // They were written before some of their types ended and before the robot had a line, and no AI is shown them.
+    expect(craftProblems(course, lessonTypes).filter(({ code }) => code !== 'kind-not-offered' && code !== 'say-missing')).toEqual([])
     expect(lessonProblems(planned.plan, { lessons: [{ id: 'before', name: 'Before', pages: [] }] }, lesson)).toEqual([])
   })
 

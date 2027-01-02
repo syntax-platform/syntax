@@ -88,26 +88,29 @@ question it waits, and Check runs it, whatever the answer. In a `drawing`, `on` 
 `work` runs a `run-code` page with every answer it offers: each must run to its end, and a mistake must print something
 else than the right answer.
 
-Any page may have `aloud`: lines that the robot says and nobody prints, such as a second example.
+Every page has `say`, the one line the robot says when the page opens. Nothing that is printed is ever read out.
 
 ```json
-"aloud": [{ "after": "Take 3 from both sides.", "say": "Picture a scale. It stays level.", "point": "3x + 3 = 12", "board": "12 - 3 = 9" }]
+"say": "Same list, one more song. Put it at the end.", "point": "line 3",
+"help": { "ask": "Which song comes last now?", "point": "line 2" }
 ```
 
-`pageAloud(page)` (`@syntax-platform/course/aloud`) gives every sentence of a page in the order it is said, with the quiet
-after it (`rest`), and marks those of an extra `{ extra: true, point?, board? }`. `pointsTo(page, point)` says what a point
-names, and the checker and the lesson both ask it ([extras.ts](src/extras.ts)).
+`say` is what is new since the last page and what to do now: 20 words at the most where the page asks, 45 where it only tells.
+`point` is what the robot points at meanwhile: words of the page, `line 3`, `(2, 5)`, `graph`, `table` or `picture`.
+`pointsTo(page, point)` says what that names, and the checker and the lesson both ask it ([point.ts](src/point.ts)).
+`help` is one question back for somebody who is stuck. It comes after a second wrong answer that was no guess (`isStuck`), and
+when the robot is pressed after a wrong one. Syntax makes up none.
 
-A line with `when` has a moment of its own: `opened` is said in place of reading the page out, `right` and `wrong` after such
-an answer, and `hello` as the lesson begins, on its first page. `help` is one question back for somebody who is stuck, one a
-page: it comes after the reply to a second wrong answer that was no guess (`isStuck`), and when the robot is pressed after a
-wrong one. Syntax makes up none. `saidAt(moment, page, { reply, turn, stuck })` (`.../moments`) gives
-what is said at any of the `MOMENTS`, from the author's line, the page's own reply or Syntax's words, and
-`momentOfAnswer(right, soFar)` says which moment an answer is ([moments.ts](src/moments.ts)). `allAloud` is every sentence a
-page can lead to, and the server makes exactly those ahead. Each sentence holds what is seen and what is said.
+A new page by an AI needs a `say` that is short, does not read the page out and keeps the answer to itself
+([say-checks.ts](src/say-checks.ts)). A `point` or a `help` that does not fit is left out, with a word on what stands there
+instead: it is never worth a lesson. A course made before has no `say`, and still opens: on a page that only tells, the robot
+says its first sentence, and on a page that asks, nothing.
 
-The page is complete without its extras, so one that does not fit is never a reason to refuse it: a saved one is a warning
-and is not said, and one an AI sends is mended or left out, with a line on what stands there instead ([extra-checks.ts](src/extra-checks.ts)).
+`pageAloud(page)` (`@syntax-platform/course/aloud`) is what is said when a page opens, and `saidAt(moment, page, { reply, turn,
+stuck })` (`.../moments`) what is said to an answer and at the end: a few words of Syntax's, then the page's own reply when it
+is 20 words or fewer. `momentOfAnswer(right, soFar)` says which of the `MOMENTS` an answer is ([moments.ts](src/moments.ts)).
+`allAloud` is every sentence a page can lead to, and the server makes exactly those ahead. Each sentence holds what is seen,
+what is said and the quiet after it (`rest`).
 
 An entry can also hold a goal-free `plot`, or an HTTPS `picture` with `alt`.
 Use `[[rise|change in height]]` to define a word.

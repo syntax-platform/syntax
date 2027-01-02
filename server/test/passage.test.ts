@@ -4,11 +4,11 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { levelOf } from '@syntax-platform/course/plan'
 import { keyOf } from '@syntax-platform/mcp/teach'
-import { sampleCourse, setup } from './helpers.ts'
+import { sampleCourse, setup, spoken } from './helpers.ts'
 
 const LONG = Array.from({ length: 20 }, (_, i) => `The river moves stone number ${i + 1} a little further down.`).join(' ')
 const COMMAND = { 'x-syntax-actor': 'cli' }
-const page = { id: 'long', kind: 'text', input: { title: 'The River', body: LONG } }
+const page = { id: 'long', kind: 'text', say: 'This one is long. Read it slowly.', input: { title: 'The River', body: LONG } }
 const add = { ops: [{ op: 'page.add', args: { lessonId: 'rise-over-run', page } }], summary: 'Added a text' }
 
 test('an edit by an AI turns a long text page and says so first, and a person\'s is left alone', async () => {
@@ -24,7 +24,7 @@ test('an edit by an AI turns a long text page and says so first, and a person\'s
 
   const sent = await t.call('POST', `/api/courses/${made.id}/ops`, as, add, COMMAND)
   assert.equal(sent.status, 200, JSON.stringify(sent.body))
-  assert.deepEqual(await kind(), { id: 'long', kind: 'passage', input: { title: 'The River', text: LONG } })
+  assert.deepEqual(await kind(), { id: 'long', kind: 'passage', say: page.say, input: { title: 'The River', text: LONG } })
   assert.match(JSON.stringify(sent.body), /200 words is too long for a text page, so this is now a passage\. Shorten or split it to keep text pages\. Added a text/)
   await t.close()
 })
@@ -40,7 +40,7 @@ test('a planned lesson with a long text page is kept, with the page named', asyn
   const plan = { courseId: made.id, subject: 'writing', topic: 'Reading a story', learner: 'reads well', key: keyOf('writing', levelOf({ subject: 'writing', learner: 'reads well' })), name: 'Reading a River Story', goal: 'Read a short text closely and find what it says.', lessons: ['First Look', 'Second Look'].map(name => ({ name, can: 'find a fact in a text', asks: 'Where does it say so?', teach: 'how to look back', trap: 'reading too fast', words: [] })) }
   const { body: kept } = await t.call('POST', '/api/plans', as, plan, COMMAND)
   assert.ok(kept.courseId, kept.text ?? JSON.stringify(kept))
-  const lesson = await t.call('POST', `/api/plans/${kept.courseId}/lessons`, as, { lessonId: 'first-look', pages: [ask('4'), { kind: 'text', input: { body: LONG } }, ask('5', 'stone number 5'), order, count] }, COMMAND)
+  const lesson = await t.call('POST', `/api/plans/${kept.courseId}/lessons`, as, { lessonId: 'first-look', pages: [ask('4'), { kind: 'text', input: { body: LONG } }, ask('5', 'stone number 5'), order, count].map(spoken) }, COMMAND)
   assert.equal(lesson.status, 200, JSON.stringify(lesson.body))
   assert.match(lesson.body.text, /Page 2: 200 words is too long for a text page/)
   await t.close()

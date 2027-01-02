@@ -2,7 +2,7 @@
 // and not in the course: it is the AI's working paper, and a learner never sees it.
 import { randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
-import { asPassage, extrasMended, onePerPlace, plainly, subjectKey, withPicturesLike, type CourseDoc, type LessonDoc, type Problem } from '@syntax-platform/course'
+import { asPassage, onePerPlace, plainly, subjectKey, voiceMended, withPicturesLike, type CourseDoc, type LessonDoc, type Problem } from '@syntax-platform/course'
 import { checkPlan, closedPlan, cluesMended, courseOf, explanationsIn, howToMend, lessonProblems, levelOf, mendPages, nextLesson, pagesNamed, tidyPages, withoutExtras, wordsMet, type Plan, PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
 import { SUBJECTS } from '@syntax-platform/mcp/guidance'
 import { afterLesson, explainAgain, howToPlan, keyOf, planNextUnit, planGoesOn, planKept } from '@syntax-platform/mcp/teach'
@@ -180,11 +180,11 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
 
   const lesson = { id: lessonId, name: planned.name, pages: withoutExtras(tidyPages(whole.pages, `${plan.topic} ${plan.name}`), lessonTypes) as LessonDoc['pages'] }
   const unsaid = lesson.pages.flatMap((page, n) => {
-    const fitted = extrasMended(page)
+    const fitted = voiceMended(page)
     lesson.pages[n] = fitted.page
     return fitted.notes.map(note => `Page ${n + 1}: ${note}`)
   })
-  if (unsaid.length) unsaid.push('The lesson is whole without these. To put one back, send page.set with "aloud" to edit_course.')
+  if (unsaid.length) unsaid.push('The lesson is whole without these. To put one back, send page.set with "point" or "help" to edit_course.')
   const mended = cluesMended(whole.pages, lesson.pages)
   // Where reading is not the lesson, a long text is an explanation that is too long, and it goes back to be cut.
   const noReading = ['maths', 'coding', 'science'].includes(plan.subject)

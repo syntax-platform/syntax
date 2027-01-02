@@ -12,7 +12,7 @@ afterEach(() => { cleanup(); localStorage.clear(); vi.restoreAllMocks(); vi.unst
 const course = withDoc({
   id: 'robot', name: 'Robot', subject: 'Math', author: 'Syntax', quietLine: 'A short line.',
   cover: { hue: 'blue', art: 'arc', description: 'An arc' },
-  lessons: [{ id: 'one', name: 'One', pages: [{ id: 'q', kind: 'choose-one', input: { prompt: 'Which?', choices: [{ id: 'a', label: 'Yes' }, { id: 'b', label: 'No' }, { id: 'c', label: 'Maybe' }], answer: 'a', why: 'It is.' }, aloud: [{ when: 'help', say: 'What did you count?' }] }] }],
+  lessons: [{ id: 'one', name: 'One', pages: [{ id: 'q', kind: 'choose-one', input: { prompt: 'Which?', choices: [{ id: 'a', label: 'Yes' }, { id: 'b', label: 'No' }, { id: 'c', label: 'Maybe' }], answer: 'a', why: 'It is.' }, say: 'Pick the one you counted.', help: { ask: 'What did you count?' } }] }],
   progress: { completedLessonIds: [], lastOpenedLessonId: null, lastOpenedAt: null, finishedAt: null },
   addedAt: 1, enabled: true, isSample: false,
 })
@@ -45,7 +45,7 @@ it('is muted and heard again with one key, and that is kept', async () => {
   expect(screen.getByTestId('robot-mute').getAttribute('aria-label')).toBe('Mute')
 })
 
-it('asks the question back when somebody who was wrong presses it, and then says the reply again', async () => {
+it('says the page\'s own line and never reads the page, and asks the question back when somebody who was wrong presses it, and then says the reply again', async () => {
   vi.stubEnv('VITE_SYNTAX_SERVER_URL', 'http://voice.test')
   Range.prototype.getClientRects = () => [] as unknown as DOMRectList
   const said: string[] = []
@@ -72,13 +72,14 @@ it('asks the question back when somebody who was wrong presses it, and then says
   await named('Pause')
   fireEvent.click([...document.querySelectorAll('.sx-page-choice')].find(one => one.textContent!.includes('No'))!)
   fireEvent.click(screen.getByTestId('lesson-action'))
+  expect([...new Set(said)]).toEqual(['Pick the one you counted.'])
   const before = said.length
   await waitFor(() => expect(said.length).toBeGreaterThan(before), { timeout: 3000 })
   await ends('Ask for Help')
   const reply = said[before]
   fireEvent.click(robot)
   await waitFor(() => expect(said.at(-1)).toBe('What did you count?'))
-  await ends('Read This Page')
+  await ends('Say That Again')
   fireEvent.click(robot)
   await waitFor(() => expect(said.at(-1)).toBe(reply))
 }, 20_000)

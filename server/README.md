@@ -32,7 +32,7 @@ Environment (names only; never commit values):
 | `SYNTAX_ADMIN_URL` | Where the admin system is: an address, or a `file:` URL to run it inside this process, as Dev does. Left out, there is no portal for anybody. |
 | `SYNTAX_LOG_QUIET` | `1` hides info logs. |
 | `SYNTAX_SLOW_QUERY_MS` | A query slower than this is logged, without its values. Default 300. |
-| `VOICE_URL` | The voice that reads lessons aloud: [serve.py](voice/serve.py), running beside this server, which needs Python and ffmpeg. How it says things is one file, [profile.json](voice/profile.json). Left out, no lesson is read aloud. |
+| `VOICE_URL` | The voice of the robot in a lesson: [serve.py](voice/serve.py), running beside this server, which needs Python and ffmpeg. How it says things is one file, [profile.json](voice/profile.json). Left out, it says nothing. |
 | `SYNTAX_REPORT_READ_KEY` | Lets `npm run reports` read the problems people report. At least 32 characters. Without it nobody can read them. |
 
 Checks: `npm run typecheck` and `npm test` (in-process with PGlite, a few seconds). `TEST_POSTGRES=postgres://postgres@127.0.0.1:5432/postgres npm test` runs the same tests on a real Postgres, as CI also does: PGlite does one thing at a time, so two requests at once only meet there.

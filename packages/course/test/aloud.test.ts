@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aloud, pageAloud, saidOf } from '../src/aloud.js'
+import { aloud, pageAloud, pageInWords, saidOf } from '../src/aloud.js'
 import { allAloud } from '../src/moments.js'
 import { courseLessonTypes } from '../src/parts/index.js'
 
@@ -51,15 +51,22 @@ describe('what a voice says of a lesson', () => {
   it('ends a sentence where one ends', () => {
     expect(said('One is 3.5 long. Two is e.g. a number. Three!')).toHaveLength(3)
   })
+  it('waits longer before a question and between ideas, and not after the last', () => {
+    const rests = aloud('One is here. Two is there.\n\nIt goes on. Which is more?').map(({ rest }) => rest)
+    expect(rests[0]!).toBeLessThan(rests[1]!)
+    expect(rests[1]!).toBeLessThan(rests[2]!)
+    expect(rests[3]).toBe(0)
+  })
   it('does not read programs or tables', () => {
     expect(aloud('```python\nprint(1)\n```')).toEqual([])
     expect(said('Look:\n\n| a | b |\n| - | - |\n| 1 | 2 |')).toEqual(['Look:'])
   })
-  it('records what a page can say: its question, and its reply to each answer', () => {
-    const page = { id: 'q', kind: 'choose-one', input: { prompt: 'Which is even?', choices: [{ id: 'a', label: '2' }, { id: 'b', label: '3', hint: 'Three leaves one over.' }], answer: 'a', why: 'Two splits into two ones.' } }
-    expect(pageAloud(page).map(saidOf)).toEqual(['Which\nis\neven?'])
+  it('records what a page can say: its line, and its reply to each answer', () => {
+    const page = { id: 'q', kind: 'choose-one', say: 'Two of these. Pick one.', input: { prompt: 'Which is even?', choices: [{ id: 'a', label: '2' }, { id: 'b', label: '3', hint: 'Three leaves one over.' }], answer: 'a', why: 'Two splits into two ones.' } }
+    expect(pageInWords(page).map(saidOf)).toEqual(['Which\nis\neven?'])
+    expect(pageAloud(page).map(saidOf)).toEqual(['Two\nof\nthese.', 'Pick\none.'])
     const all = allAloud(page, courseLessonTypes())
-    for (const text of ['Three\nleaves\none\nover.', 'Which\nis\neven?', 'Two\nsplits\ninto\ntwo\nones.', 'Correct.', 'Not\nyet.']) expect(all).toContain(text)
+    for (const text of ['Three\nleaves\none\nover.', 'Pick\none.', 'Two\nsplits\ninto\ntwo\nones.', 'Correct.', 'Not\nyet.']) expect(all).toContain(text)
     expect(new Set(all).size).toBe(all.length)
   })
 })

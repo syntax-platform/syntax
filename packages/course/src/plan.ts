@@ -18,6 +18,7 @@ import { closedType, type OpenSubject } from './course-types.js'
 import { shelfOf, subtypeIn, subtypeOf } from './subjects.js'
 import { lookFor, pictureFor } from './pictures.js'
 import { EXPERIENCES, lengthProblems, LENGTHS, type Length } from './first-questions.js'
+import { VOICE_FIELDS } from './say-checks.js'
 import { ALL_OFFERED, ALONE, LESSON_TYPES, somethingToMake, wordsFor, type Offers } from './offered.js'
 import { WORK_LANGUAGES } from './languages/index.js'
 import { readTeach } from './parts/workspace/teach.js'
@@ -359,7 +360,7 @@ function withoutNots(input: Loose): Loose {
 }
 
 /** What a page has beside the fields of its lesson type. */
-const PAGE_FIELDS = new Set(['id', 'at', 'kind', 'task', 'before', 'mark', 'drop', 'input', 'aloud'])
+const PAGE_FIELDS = new Set(['id', 'at', 'kind', 'task', 'before', 'mark', 'drop', 'input', ...VOICE_FIELDS])
 /** The part that works a line of tiles out reads × and −, and not ÷. */
 const divides = (value: unknown): unknown => (typeof value === 'string' ? value.replace(/\s*÷\s*/g, ' \\div ').trim() : Array.isArray(value) ? value.map(divides) : value)
 const linesRead = (input: Loose): Loose => (!('line' in input || 'tiles' in input) ? input : {
@@ -372,8 +373,8 @@ const linesRead = (input: Loose): Loose => (!('line' in input || 'tiles' in inpu
 export function laidOut(sent: unknown): unknown {
   if (!sent || typeof sent !== 'object' || Array.isArray(sent)) return sent
   const inner = (sent as Loose).input
-  // What is only said stands beside "input", and is easily put in it.
-  if (inner && typeof inner === 'object' && 'aloud' in inner) { const { aloud, ...input } = inner; return laidOut({ aloud, ...sent, input }) }
+  // What the robot says stands beside "input", and is easily put in it.
+  if (inner && typeof inner === 'object' && VOICE_FIELDS.some(field => field in inner)) { const { say, point, help, ...input } = inner; return laidOut({ say, point, help, ...sent, input }) }
   const { input, before, ...page } = Object.fromEntries(Object.entries(sent).filter(([name]) => PAGE_FIELDS.has(name))) as Loose
   const flat = Object.entries(sent).filter(([name]) => !PAGE_FIELDS.has(name))
   const shown = (part: Loose | string) => (typeof part === 'string' ? { text: part } : part && typeof part.type === 'string' ? { figure: part } : part)

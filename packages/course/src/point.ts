@@ -1,5 +1,5 @@
-// What a robot says beside the page, and nobody prints: `aloud` on a page (doc.ts). Here is where each extra comes, what it
-// points at. The checker (extra-checks.ts) and the lesson both ask here, so they never disagree.
+// What a point names on a page (`point` in doc.ts). The checker (say-checks.ts) and the lesson both ask here, so they never
+// disagree.
 import type { PageContent, PageDoc } from './doc.js'
 import { saidIn } from './said.js'
 
@@ -70,29 +70,9 @@ function alike(a: string, b: string): number {
   const both = one.filter(pair => { const at = left.indexOf(pair); if (at < 0) return false; left.splice(at, 1); return true }).length
   return (2 * both) / (one.length + two.length || 1)
 }
-/** A sentence mended a little is still the sentence an extra was written for. */
-const STILL = 0.8
 export function closest(wanted: string, all: readonly string[]): { text: string; n: number; how: number } | null {
   const best = all.map((text, n) => ({ text, n, how: alike(sameWriting(wanted), sameWriting(text)) })).sort((a, b) => b.how - a.how)[0]
   return best && best.how ? best : null
-}
-
-/** One thing a page says or shows, in order, and how many of its sentences have been said by the end of it. */
-export interface Passed { seen: string; said: number }
-/** How many sentences come before an extra, or null when the words it comes after are nowhere on the page. */
-export function comesAfter(after: string | undefined, passed: readonly Passed[], page: PageDoc): number | null {
-  const end = passed.at(-1)?.said ?? 0
-  const wanted = after === undefined ? '' : sameWriting(after)
-  if (!wanted) return end
-  // The words may begin in one sentence and end in the next.
-  let whole = ''
-  const ends = passed.map(({ seen }) => (whole += sameWriting(seen)).length)
-  const at = whole.indexOf(wanted)
-  if (at >= 0) return passed[ends.findIndex(one => one >= at + wanted.length)]!.said
-  const near = closest(after!, passed.map(({ seen }) => seen))
-  if (near && near.how >= STILL) return passed[near.n]!.said
-  // A choice, a program or a word in a picture is not read, and it stands there all along.
-  return pointsTo(page, after!) ? end : null
 }
 
 const LINE = /^(?:the )?line (\d{1,3})$/i
