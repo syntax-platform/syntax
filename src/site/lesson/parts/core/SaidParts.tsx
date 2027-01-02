@@ -1,10 +1,11 @@
 // Words in parts beside a picture. The part that is read lights what it speaks of. They come one after another, by the
 // lesson's own button, so the light is seen to go from place to place. One that is there is lit again by moving over it,
 // tapping it, or the arrow keys.
-import { useLayoutEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { partInWords, type PageContent, type PartName, type TextPart } from '@syntax-platform/course'
 import type { PageContext } from '../../../course/pageTypes'
 import { Rich } from './Rich'
+import { useComing } from './useComing'
 import './said-parts.css'
 
 interface Props {
@@ -21,24 +22,9 @@ const nameOf = ({ on, nth }: TextPart): PartName | null => (on ? { on, nth } : n
 const withLast = (parts: readonly TextPart[], count: number) =>
   count >= parts.length - 1 && !parts.at(-1)?.on ? parts.length : Math.min(count, parts.length)
 
-/** Pages read to their end since Syntax was opened. On one of them all is there at once. */
-const readBefore = new Set<string>()
-
 export function SaidParts({ parts, title, figure, picture, onTurn }: Props) {
-  const key = JSON.stringify([figure, parts])
-  const [first] = useState(() => (!onTurn || readBefore.has(key) ? parts.length : withLast(parts, 1)))
-  const [count, setCount] = useState(first)
   const [read, setRead] = useState(0)
-  /** The first of those that came with the last press. */
-  const [came, setCame] = useState<number | null>(null)
-  const there = onTurn ? Math.min(count, parts.length) : parts.length
-  const all = there === parts.length
-
-  useLayoutEffect(() => {
-    onTurn?.({ place: null, came: [came ?? 0, there], back: null, next: all ? null : () => { setRead(there); setCame(there); setCount(withLast(parts, there + 1)) } })
-  }, [onTurn, all, came, there, parts])
-  useLayoutEffect(() => () => onTurn?.(null), [onTurn])
-  useLayoutEffect(() => { if (all && onTurn) readBefore.add(key) }, [all, key, onTurn])
+  const { first, there, came } = useComing({ key: JSON.stringify([figure, parts]), total: parts.length, onTurn, upTo: count => withLast(parts, count), onCome: setRead })
 
   const heard = (part: TextPart) => {
     const name = nameOf(part)

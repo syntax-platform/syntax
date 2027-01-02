@@ -8,6 +8,8 @@ import type { WinName } from '../lesson/wins/win'
 import { Above, Facts, Question, type AboveParts } from '../lesson/parts/core/Question'
 import { Rich } from '../lesson/parts/core/Rich'
 import { LessonWords } from '../lesson/parts/core/LessonWords'
+import { Worked } from '../lesson/parts/core/Worked'
+import { movesOf } from '@syntax-platform/course/parts/core/steps'
 import { plain } from '@syntax-platform/course/parts/core/text'
 import { AnswerTile, lineOf, rowsOf, type TileLook } from '../lesson/parts/core/AnswerTile'
 import { usePhone } from '../ui/useMedia'
@@ -96,7 +98,7 @@ function TextPage({ page, context }: { page: PageDoc; context: PageContext }) {
       {opens ? <div className="sx-page-text"><LessonWords text={opens.case} /></div> : null}
       {own ? null : before.map((item, i) => <Roomy key={i} item={item}><Content item={item} drawn={STILL} /></Roomy>)}
       {opens ? picture : null}
-      <div className="sx-page-text"><LessonWords text={opens ? `${opens.what}\n\n${opens.course}` : body} /></div>
+      <div className="sx-page-text">{!opens && movesOf(body) ? <Worked text={body} onTurn={context.onTurn} /> : <LessonWords text={opens ? `${opens.what}\n\n${opens.course}` : body} />}</div>
       {opens ? null : picture}
     </div>
   )

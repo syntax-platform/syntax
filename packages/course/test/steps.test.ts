@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { equationsInWords, mathsSaid, stepOf } from '../src/parts/core/steps.js'
+import { equationsInWords, mathsSaid, movesOf, stepOf } from '../src/parts/core/steps.js'
 import { mathsInWords } from '../src/parts/core/say-maths.js'
 
 describe('a worked sum', () => {
@@ -44,5 +44,27 @@ describe('maths between two dollar signs', () => {
 
   it('leaves code and single signs alone', () => {
     for (const text of ['`echo $$`', '```sh\necho $$ and $$\n```', 'So $x = 3$.']) expect(mathsSaid(text)).toBe(text)
+  })
+})
+
+describe('a worked example', () => {
+  const body = 'Both are $y$.\n\n$2x + 1 = x + 4$\n$x + 1 = 4$ (take $x$ from both sides)\n$x = 3$ (take 1 from both sides)\n\nThey cross at 3.'
+
+  it('comes a line at a time, each with the words before it, and the last with what follows', () => {
+    expect(movesOf(body)).toEqual(['Both are $y$.\n\n$2x + 1 = x + 4$', '$x + 1 = 4$ (take $x$ from both sides)', '$x = 3$ (take 1 from both sides)\n\nThey cross at 3.'])
+    expect(movesOf(body)!.join('\n')).toBe(body)
+  })
+
+  it('is only one where the lines say why, and never in a program', () => {
+    expect(movesOf('$2x = 4$\n$x = 2$')).toBeNull()
+    expect(movesOf('```\n$a = 1$ (one)\n$b = 2$ (two)\n```')).toBeNull()
+  })
+
+  it('takes a reason in plain words, and puts it in brackets', () => {
+    expect(mathsSaid('$2x + 1 = x + 4$\n$x + 1 = 4$ Take $x$ from both sides.\n$x = 3$: take 1 from both sides')).toBe('$2x + 1 = x + 4$\n$x + 1 = 4$ (Take $x$ from both sides)\n$x = 3$ (take 1 from both sides)')
+  })
+
+  it('leaves a sentence that begins with maths as it is', () => {
+    for (const text of ['$x = 3$ is the hours.\n$y = 7$ is the price.', '$x = 3$: that is where they cross.', '$x$ The letter.\n$y$ The other.']) expect(mathsSaid(text)).toBe(text)
   })
 })

@@ -3,7 +3,7 @@
   display: grid;
   grid-template-columns: max-content max-content minmax(0, 1fr);
   align-items: baseline;
-  row-gap: 0.7em;
+  gap: 0.7em 0;
   margin: 6px 0;
   padding: 22px 26px;
   overflow-x: auto;
@@ -31,5 +31,19 @@
   /* Under the sum, from its equals sign on. */
   .sx-step-note { grid-column: 2; padding: 2px 0 0; }
 }
+
+/* A worked example is written on the page itself. What is still to come keeps its place, so nothing moves when it does. */
+.sx-worked { display: flex; flex-direction: column; gap: 1.15em; }
+.sx-worked > [data-move='later'], .sx-step[data-move='later'] > * { visibility: hidden; }
+.sx-worked > .sx-steps.sx-steps { margin: 0; padding: 0; background: none; border-radius: 0; }
+.sx-worked .sx-step > :not(.sx-page-said) { animation: none; }
+.sx-worked .sx-step[data-move='now'] > :not(.sx-page-said), .sx-worked > [data-move='now'] { animation: sx-step-come 220ms var(--ease) backwards; }
+.sx-step[data-move='now'] > .sx-step-note { color: var(--sx-ink); }
+@media (max-width: 639px) {
+  .sx-worked { gap: 0.85em; }
+  /* A phone's page stands at the top, so it only grows downward. */
+  .sx-worked > [data-move='later'], .sx-step[data-move='later'] > * { display: none; }
+  .sx-worked .sx-step:first-child > .sx-step-side { padding-top: 0; }
+}
 @keyframes sx-step-come { from { opacity: 0; transform: translateY(8px); } }
-@media (prefers-reduced-motion: reduce) { .sx-step > * { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sx-step.sx-step > *, .sx-worked > [data-move='now'] { animation: none; } }
