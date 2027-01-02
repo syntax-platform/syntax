@@ -103,6 +103,8 @@ export function speakerOf() {
   /** The sound of the sentence it is at, once that is there. */
   let recording: Recording | null = null
   let clock = { said: 0, when: 0 }
+  /** The word it has come to. A clock that is put right a little takes none back. */
+  let reached = -1
   let wait = 0
   let [pace, held] = [1, false]
   let over: ((how: 'done' | 'blocked') => void) | null = null
@@ -125,6 +127,7 @@ export function speakerOf() {
       audio.defaultPlaybackRate = audio.playbackRate = pace
       clock = { said: 0, when: performance.now() }
       recording = one
+      reached = -1
       if (!held) await audio.play()
     } catch (error) {
       if (mine !== turn) return
@@ -168,15 +171,14 @@ export function speakerOf() {
     /** What is being said at this moment, or null when nothing is. */
     now(): Said | null {
       if (!recording) return null
-      // Some browsers move their clock only a few times a second.
+      // Some browsers move their clock only a few times a second. Before it first moves there is no sound yet.
       const now = performance.now()
       if (audio.currentTime !== clock.said) clock = { said: audio.currentTime, when: now }
-      const time = clock.said + (audio.paused ? 0 : Math.min(0.25, (now - clock.when) / 1000) * audio.playbackRate)
+      const time = clock.said + (audio.paused || !clock.said ? 0 : Math.min(0.25, (now - clock.when) / 1000) * audio.playbackRate)
       const moment = Math.floor(time * MOMENTS) * 2, { mouth, words } = recording
-      let word = -1
-      while (word + 1 < words.length && words[word + 1]![0] <= time + EARLY) word += 1
+      while (reached + 1 < words.length && words[reached + 1]![0] <= time + EARLY) reached += 1
       const loud = audio.paused ? 0 : Number(mouth[moment] ?? 0) / 9
-      return { line: at, word, loud, broad: Number(mouth[moment + 1] ?? 5) / 9 }
+      return { line: at, word: reached, loud, broad: Number(mouth[moment + 1] ?? 5) / 9 }
     },
     end() { stop(); audio.removeEventListener('ended', ended) },
   }
