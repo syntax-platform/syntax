@@ -27,6 +27,7 @@ before you ship it. Put a new find in here, with its licence, in the same change
 | What | Licence | State | For |
 | --- | --- | --- | --- |
 | PhET Geometric Optics | as above | In, its drawing alone | lenses and mirrors |
+| PhET Bending Light | as above | One beam in, its drawing alone. Prisms is PhET's whole screen | how light bends, and when none gets out |
 | PhET Balancing Chemical Equations | as above | In, its drawing alone | 22 equations to balance |
 | PhET pH Scale | as above | Its beaker and scale in, their drawing alone | acids, bases and what water does to them |
 | Ray Optics Simulation | Apache-2.0 | Free | light that PhET cannot do: two lenses, a fibre, a prism of any shape |

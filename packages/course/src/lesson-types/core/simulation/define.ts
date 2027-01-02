@@ -32,7 +32,7 @@ type Said = string
 /** One thing about a simulation that has a value: the slope of the line, the liquid in the beaker, whether the laser is on.
  *  `put` sets it, `look` reads it. What a hand on the screen can change has a `look`, so that a goal can ask for it; null
  *  is that it is not there yet, such as the median of no numbers. */
-interface Ways<Value> { says: Said; /** What its control is called, where that depends on what the lesson set. */ called?(set: Readonly<Record<string, unknown>>): string; /** What is said when it is not as the goal asks, from all that can be read. */ misses?(now: Readonly<Record<string, unknown>>): string | undefined; put?(inside: Inside, value: Value): void; look?(inside: Inside): Value | null }
+interface Ways<Value> { says: Said; /** What its control is called, where that depends on what the lesson set. */ called?(set: Readonly<Record<string, unknown>>): string; /** What is said when it is not as the goal asks, from all that can be read. */ misses?(now: Readonly<Record<string, unknown>>): string | undefined; /** What is wrong with asking for it after what the lesson set, if it can never be so. */ never?(set: Readonly<Record<string, unknown>>): string | undefined; put?(inside: Inside, value: Value): void; look?(inside: Inside): Value | null }
 export type Thing =
   | ({ kind: 'switch' } & Ways<boolean>)
   | ({ kind: 'number'; from: number; to: number; whole: boolean; unit: string; /** How far off still counts, for a hand that cannot stop on a hundredth. */ near: number } & Ways<number>)

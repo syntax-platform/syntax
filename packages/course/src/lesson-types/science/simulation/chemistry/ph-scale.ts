@@ -41,6 +41,7 @@ const MIDDLE = (BEAKER.left + BEAKER.right) / 2
 const SCALE = { x: 198, y: 55 }
 const HAND = 13
 const LETTER = 15
+const READING = 18
 /** How much of its colour a liquid keeps in endless water, so its level is always seen. */
 const PALEST = 0.25
 const levelOf = (inside: Inside) => { const { of, water } = has(inside); return BEAKER.bottom - BEAKER.high * (of + water) / FULL }
@@ -105,7 +106,10 @@ const beaker: Stage = {
     const [box, digits] = number.children
     box.visible = false
     lines(digits)
-    number.x = arrow.right + 8 - digits.left
+    // It is what the learner made, so it is never the smallest writing in the picture.
+    const larger = Math.max(1, READING * px / parseFloat(digits.children[0].fontSize))
+    number.setScaleMagnitude(larger)
+    number.x = arrow.right + 6 - digits.left * larger
     number.centerY = 0
 
     // Water is a tint of the page's blue, where PhET has white. The others keep PhET's colour and grow paler with water.
@@ -142,7 +146,7 @@ export const phScale: Simulation = {
   screens: {
     macro: {
       n: 1, title: 'Macro',
-      opens: 'a beaker with 500 mL of water beside the pH scale. Pull the level up to add water. It holds 1200 mL, so water can bring 100 mL one pH nearer to 7, and 500 mL less than half a pH. The pH is hidden until Check where the goal asks for it',
+      opens: 'a beaker with 500 mL of water beside the pH scale. Pull the level up to add water. It holds 1200 mL, and 500 mL moves less than half a pH. For example, 900 mL of water brings 100 mL of orange juice from pH 3.5 to 4.5. The pH is hidden until Check where the goal asks for it',
       starts: { liquid: 'water', amount: HALF_FULL, water: 0 },
       stage: beaker,
       set: {

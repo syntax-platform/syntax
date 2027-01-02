@@ -46,7 +46,7 @@ function TypeIt({ label, unit, from, to, at, put, shut }: { label: string; unit:
   return (
     <div className="sx-simulation-type">
       <label htmlFor={id}>{label}</label>
-      <span data-wrong={wrong || undefined}>
+      <span data-wrong={wrong || undefined} data-unit={unit}>
         <input id={id} inputMode="decimal" autoComplete="off" readOnly={shut} aria-invalid={wrong || undefined} aria-describedby={wrong ? `${id}-range` : undefined}
           value={writing ?? (at === null ? '' : String(Number(at.toFixed(Math.abs(at) < 1 ? 3 : 1))))}
           onFocus={event => event.currentTarget.select()}

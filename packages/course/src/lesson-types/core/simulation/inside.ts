@@ -140,6 +140,7 @@ function keepSteady(asked: Asked, screen: Screen, inside: Inside, display: Progr
     for (const hand of hands) {
       const now = hand.thing.look!(inside)
       if (now === hand.stood) continue
+      if (held) checked = false
       if (held && hand.name in goal) settle(inside, hand.thing, hand.thing, placesFor(hand.name, goal))
       else if (held && hand.thing.whole) settle(inside, hand.thing, after?.thing, after?.places ?? 0)
       hand.stood = hand.thing.look!(inside)

@@ -246,3 +246,23 @@ describe('a liquid that is made weaker with water', () => {
     for (const goal of [{ ph: 3.5 }, { volume: 1 }, { liquid: 'coffee' }]) expect(type.input.safeParse(input({ liquid: 'water' }, goal)).success).toBe(true)
   })
 })
+
+describe('the angle where no light gets out', () => {
+  const type = courseLessonTypes().get('science-simulation')!
+  const input = (set: object) => ({ prompt: 'What is the first whole angle that lets no light out?', name: 'bending-light', screen: 'tools', steps: ['Glass has an index of 1.5.'], set, goal: { limit: true } }) as unknown as SimulationInput
+  it('can be asked for from a slower material into a faster one, and nowhere else', () => {
+    for (const set of [{ above: 'glass', below: 'air' }, { above: 'glass', below: 'water' }, { above: 'water', below: 'air' }]) expect(type.input.safeParse(input(set)).success, JSON.stringify(set)).toBe(true)
+    for (const set of [{}, { above: 'air', below: 'glass' }, { above: 'glass' }, { above: 'glass', below: 'glass' }, { above: 'water', below: 'glass' }]) {
+      const { error } = type.input.safeParse(input(set))
+      expect(error?.issues[0]?.message, JSON.stringify(set)).toContain('Set "above" to "glass"')
+    }
+  })
+  it('has the angle under the picture, and says what the light did', () => {
+    const page = input({ above: 'glass', below: 'air' })
+    expect(controlsOn(page)).toMatchObject([{ name: 'angle', label: "The laser's angle" }])
+    const judge = (now: object) => type.question!.judge(page as never, { now: { below: 'air', ...now }, touched: true } as never)
+    expect(judge({ angle: 35, 'angle-under': 59.35, 'goes-through': true, limit: false })).toMatchObject({ outcome: 'wrong', note: 'At 35° light still gets out, at 59° in the air.' })
+    expect(judge({ angle: 50, 'angle-under': null, 'goes-through': false, limit: false })).toMatchObject({ note: 'No light gets out at 50°, and none at 49° either.' })
+    expect(judge({ angle: 42, 'angle-under': null, 'goes-through': false, limit: true })).toEqual({ outcome: 'right' })
+  })
+})
