@@ -27,6 +27,15 @@
 .sx-sol-given .sx-maths-set.sx-maths-set { font-size: 34px; }
 .sx-sol-paper > ol { flex: none; margin: 0; padding: 16px 0 0; list-style: none; }
 
+/* ---- The graph: a sheet of its own on that ground, as large as there is room for ---- */
+.sx-sol-graph { --graph: min(420px, 46vh); flex: none; display: flex; justify-content: center; height: var(--graph); padding: 0 48px 28px; background: var(--ground); }
+.sx-sol-graph > .sx-plot-picture { flex: 0 1 620px; display: flex; flex-direction: column; box-sizing: border-box; min-width: 0; min-height: 0; height: auto; padding: 14px; border-radius: 22px; background: var(--sx-bg); }
+.sx-sol-graph .sx-plot { flex: 1; min-height: 0; height: auto; display: flex; flex-direction: column; }
+.sx-sol-question:has(+ .sx-sol-graph) { padding-bottom: 24px; }
+.sx-sol-asks .sx-sol-graph { padding: 28px 32px 0; background: none; }
+/* Under it the answer is written, over the bar. */
+[data-side='question'] > .sx-sol-asks .sx-sol-graph { --graph: clamp(190px, 100vh - 560px, 420px); padding-top: 20px; }
+
 /* ---- The lines ---- */
 .sx-sol-paper > ol > li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; }
 .sx-sol-paper > ol > li > :is(.sx-maths-line, .sx-sol-number, .sx-sol-tick) { grid-area: 1 / 1; }
@@ -68,6 +77,9 @@
   .sx-work.sx-sol .sx-foot-bar { padding-bottom: 10px; }
 }
 @media (max-width: 699px) {
+  .sx-sol-graph { --graph: clamp(200px, 40vh, 320px); padding: 0 14px 14px; }
+  .sx-sol-graph > .sx-plot-picture { padding: 10px; border-radius: 18px; }
+  .sx-sol-question:has(+ .sx-sol-graph) { padding-bottom: 14px; }
   .sx-work.sx-sol { --line: 56px; --from: 32px; --to: 40px; }
   .sx-sol-question { padding: 20px 20px 0; }
   .sx-sol-question h2 { font-size: 21px; }
@@ -85,11 +97,30 @@
   .sx-sol-tick { width: 24px; height: 24px; margin-right: 8px; }
   .sx-sol-why { padding: 0 24px 16px; font-size: 16px; line-height: 23px; }
 }
+/* On the lowest phones the first line stands over the bar too. */
+@media (max-width: 699px) and (max-height: 620px) {
+  .sx-sol-graph { --graph: 172px; }
+  .sx-sol-graph .sx-plot-sheet.sx-plot-sheet.sx-plot-sheet { flex: 1 1 0; }
+  .sx-sol-question:has(+ .sx-sol-graph) { padding: 10px 18px 10px; }
+  .sx-sol-question:has(+ .sx-sol-graph) .sx-sol-story { margin-bottom: 4px; }
+  .sx-sol-question:has(+ .sx-sol-graph) .sx-sol-story > p { padding: 4px 0; font-size: 17px; line-height: 1.4; }
+}
 /* Nothing is seen round the bar, which on a phone stands a little in from the edges. */
 @media (max-width: 699px) { .sx-sol:not([data-typing], [data-drawing], [data-side]) .sx-sol-paper { mask-image: linear-gradient(#000 calc(100% - var(--bar) - 14px), transparent calc(100% - var(--bar) - 10px)); } }
 /* Writing with a hand: the lesson's key steps aside, for Check is among the keys. */
 .sx-work.sx-sol[data-typing] { --under: 20px; padding-bottom: 0; }
 .sx-work.sx-sol[data-typing]:not(:has(.sx-robot)) > .sx-foot-bar-slot { display: none; }
+/* The graph stays over the line that is written, and the question goes up out of sight. */
+.sx-sol[data-typing]:not([data-side]) .sx-sol-graph { --graph: 146px; position: sticky; z-index: 2; top: 0; padding: 0; border-bottom: 2px solid var(--sx-tint-3); background: var(--sx-bg); }
+.sx-sol[data-typing]:not([data-side]) .sx-sol-graph > .sx-plot-picture { flex: 1; padding: 6px 12px; border-radius: 0; }
+.sx-sol[data-typing]:not([data-side]) .sx-sol-graph .sx-plot-sheet.sx-plot-sheet.sx-plot-sheet { flex: 1 1 0; }
+.sx-sol[data-typing]:not([data-side]):has(.sx-sol-graph) .sx-sol-paper { scroll-padding-top: 146px; }
+/* So low, its points say where they are and its axes no more. */
+@media (max-height: 620px) {
+  .sx-sol[data-typing]:not([data-side]) .sx-sol-graph { --graph: 126px; }
+  .sx-sol[data-typing]:not([data-side]) .sx-sol-graph .sx-plot-numbers > :not(.sx-plot-axis-name) { display: none; }
+  .sx-sol[data-typing]:not([data-side]):has(.sx-sol-graph) .sx-sol-paper { scroll-padding-top: 126px; }
+}
 /* Only the robot stays: it stands on the keys, in the strip over them (--keys is how high they are, maths.css), and a line
    is out of sight before it comes that low. */
 .sx-work.sx-sol[data-typing]:has(.sx-robot) { --under: 36px; --keys: 306px; }
@@ -175,6 +206,8 @@
   .sx-sol-asks .sx-sol-final .sx-maths-set.sx-maths-set { font-size: 25px; }
   .sx-sol-asks .sx-sol-final .sx-maths-line.sx-maths-line { min-width: 84px; min-height: 54px; padding: 8px 10px; }
 }
+/* One equation has the whole row. */
+.sx-sol .sx-sol-finals[data-equation] .sx-maths-line.sx-maths-line { min-width: 200px; max-width: 320px; }
 .sx-sol .sx-sol-final[data-active] .sx-maths-line.sx-maths-line { box-shadow: inset 0 0 0 3px var(--accent); }
 .sx-sol .sx-sol-final[data-wrong] .sx-maths-line.sx-maths-line { background: var(--sx-again-tint); box-shadow: inset 0 0 0 2px var(--sx-again-text); }
 .sx-sol .sx-sol-final[data-right] { color: var(--sx-right-text); }

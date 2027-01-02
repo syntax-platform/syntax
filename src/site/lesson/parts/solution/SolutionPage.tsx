@@ -3,7 +3,7 @@
 // stands, and of a line nobody can judge nothing is said.
 import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import type { PageDoc } from '@syntax-platform/course'
-import { MOST_LINES, slipIn, solutionType, toldOfLines, workedSolution, type Slip, type SolutionAnswer, type SolutionInput } from '@syntax-platform/course/parts'
+import { MOST_LINES, slipIn, solutionType, toldIn, type Slip, type SolutionAnswer, type SolutionInput } from '@syntax-platform/course/parts'
 import type { PageContext } from '../../../course/pageTypes'
 import { CapsuleControl } from '../../../ui/tabs'
 import { useMedia } from '../../../ui/useMedia'
@@ -15,10 +15,11 @@ import { MathsPad } from '../maths/MathsPad'
 import { mathsWords, type Row } from '../maths/maths'
 import { Asked } from './Asked'
 import { Beside, useSide } from './Beside'
-import { isValue } from './finals'
+import { placesOf } from './finals'
 import { keysOf } from './keys'
 import { PaperSolution } from './PaperSolution'
 import { useLineUp } from './lineUp'
+import { SolutionGraph } from './SolutionGraph'
 import { Solving, wayOf } from './solving'
 import '../code/workspace/workspace.css'
 import './solution.css'
@@ -33,15 +34,15 @@ const nothing = (row: Row | undefined) => !row?.length
 interface Told extends Slip { row: Row }
 const toldOf = (slip: Slip | null, lines: readonly Row[]): Told | null => slip && { ...slip, row: lines[slip.line]! }
 
-/** A letter that was asked for, with its value: no letter is left after it. */
-function isFound(row: Row, find: readonly string[]): boolean {
+/** A letter that was asked for, with its value: no letter is left after it. Or the equation that was asked for. */
+function isFound(row: Row, input: SolutionInput): boolean {
   const [letter, equals, ...rest] = row[0] === '∴' ? row.slice(1) : row
-  return typeof letter === 'string' && find.includes(letter) && equals === '=' && rest.length > 0 && isValue(rest)
+  return typeof letter === 'string' && input.find.includes(letter) && equals === '=' && rest.length > 0 && placesOf(input).takes(rest)
 }
 /** The lines that are true. A value with no working over it waits, as in slipIn: anybody could try one number after another. */
 function trueIn(input: SolutionInput, lines: readonly Row[], all: boolean): Set<string> {
-  const told = toldOfLines(lines, workedSolution(input).truths)
-  return new Set(lines.filter((row, i) => told[i] === 'true' && row.length && (all || !isFound(row, input.find) || told.slice(0, i).includes('true'))).map(asWritten))
+  const told = toldIn(input, lines)
+  return new Set(lines.filter((row, i) => told[i] === 'true' && row.length && (all || !isFound(row, input) || told.slice(0, i).includes('true'))).map(asWritten))
 }
 
 /** What is said of a wrong line, under it. The robot says it too. */
@@ -206,7 +207,9 @@ function TypedSolution({ page, context }: { page: PageDoc; context: PageContext 
   useLineUp(paper, shown, active, over, side)
   useLineUp(asks, side)
 
-  const question = <Asked input={input} over={over} {...(handTyping ? { onPress: rest } : {})} />
+  // A point comes to the graph with the tick of its line, and not while it is typed.
+  const known = useMemo(() => (evaluation === 'unsubmitted' ? answer.lines.filter(row => good.has(asWritten(row))) : answer.lines), [evaluation, answer.lines, good])
+  const question = <Asked input={input} over={over} graph={<SolutionGraph input={input} lines={known} evaluation={evaluation} alone={handTyping && !side} />} {...(handTyping ? { onPress: rest } : {})} />
   const sheetOf = (top: ReactNode) => (
     <>
       <div ref={paper} className="sx-sol-paper" data-testid="solution-sheet" onBlur={event => {
@@ -217,7 +220,7 @@ function TypedSolution({ page, context }: { page: PageDoc; context: PageContext 
         {over && answer.mine ? <div className="sx-sol-whose"><CapsuleControl ariaLabel="Whose Solution" value={mine ? 'mine' : 'answer'} testId="solution-whose" choices={[{ value: 'answer', label: 'Answer' }, { value: 'mine', label: 'Your Lines' }]} onChange={next => setMine(next === 'mine')} /></div> : null}
         <ol ref={sheet}>
           {shown.map((row, i) => (
-            <li key={over ? `over-${mine}-${i}` : ids.current[i]} data-active={(i === active && !over) || undefined} data-blank={(!over && nothing(row)) || undefined} data-wrong={i === wrong || undefined} data-found={(ticked.has(asWritten(row)) && isFound(row, input.find)) || undefined} style={{ '--n': i } as CSSProperties}>
+            <li key={over ? `over-${mine}-${i}` : ids.current[i]} data-active={(i === active && !over) || undefined} data-blank={(!over && nothing(row)) || undefined} data-wrong={i === wrong || undefined} data-found={(ticked.has(asWritten(row)) && isFound(row, input)) || undefined} style={{ '--n': i } as CSSProperties}>
               <span className="sx-sol-number" aria-hidden="true">{i + 1}</span>
               {over ? <div className="sx-maths-line" data-lined="" data-testid="solution-still" aria-label={mathsWords(row)} role="img"><MathsSet row={row} /></div> : (
                 <MathsLine entry={row} active={i === active} low={i === active && low} setLow={setLow} placeholder={i === 0 && answer.lines.length === 1 ? 'Start here' : ''}
