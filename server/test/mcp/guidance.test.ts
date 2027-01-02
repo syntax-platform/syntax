@@ -30,7 +30,7 @@ for (const [name, bullets] of [['openai-mcp', PROVIDERS.chatgpt], ['claude-ai', 
 
       const plan = async (args: object) => ((await client.callTool({ name: 'plan_course', arguments: { subject: 'coding', topic: 'Python', learner: 'A first programming course', ...args } })).content as { text: string }[])[0]!.text
       const asked = await plan({ request: 'open' })
-      assert.match(asked, /What do you know about Python already[\s\S]*How long should it be\?/)
+      assert.match(asked, /How long should it be\?[\s\S]*What do you know about Python already/)
       const answers = { experience: 'new', length: 'medium' }
       const school = await plan({ request: 'school', ...answers })
       assert.ok(school.includes(ASKING))

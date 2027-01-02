@@ -102,11 +102,18 @@ def put_back(seed):
     builtins.__dict__.update(KEPT_BUILTINS)
     sys.meta_path[:] = KEPT_FINDERS
     random.seed(seed)
+    for name, real in CHANCE.items(): setattr(random, name, real)
     if "numpy" in sys.modules: sys.modules["numpy"].random.seed(None if seed is None else seed % 2 ** 32)
     if "matplotlib.pyplot" in sys.modules:
         sys.modules["matplotlib.pyplot"].close("all")
         sys.modules["matplotlib"].rcdefaults()
 own_files = set()
+CHANCE = {name: getattr(random, name) for name in ("randint", "randrange", "choice", "random", "uniform")}
+def fix_chance(values):
+    """What chance gives in a test, in order."""
+    if not values: return
+    left = iter(values * 1000)
+    for name in CHANCE: setattr(random, name, lambda *_, **__: next(left))
 
 def lesson_run(asked, tell, watch):
     job = json.loads(asked)
@@ -139,9 +146,10 @@ def lesson_run(asked, tell, watch):
 
     class One:
         """One start of the program, with names of its own."""
-        def __init__(self, typed, live):
+        def __init__(self, typed, live, chance=None):
             own_files.update(files)
             put_back(job.get("seed"))
+            fix_chance(chance)
             sys.meta_path.insert(0, Files(files, set(job.get("without") or [])))
             self.typed, self.left, self.said = typed or [], list(typed or []), Said(say if live else None)
             self.live, self.names = live, {"__name__": "__main__", "__builtins__": builtins}
@@ -183,7 +191,7 @@ def lesson_run(asked, tell, watch):
     tests = job["tests"]
     first = tests[0] if tests else {}
     began = given(job["source"], first.get("when"))
-    main = One(first.get("types"), True)
+    main = One(first.get("types"), True, first.get("random"))
     stopped = main.run(began)
     if not stopped: stopped = main.run(began, work=main.drawn)
     heard = "".join(main.said.all)
@@ -194,7 +202,7 @@ def lesson_run(asked, tell, watch):
         run, gives = test.get("run"), "gives" in test
         result = {"ok": True, "got": None, "type": None, "wanted": None, "printed": None, "stopped": None}
         is_main = i == 0 and not run
-        one, source, before = main if is_main else One(test.get("types"), False), given(job["source"], test.get("when")), None
+        one, source, before = main if is_main else One(test.get("types"), False, test.get("random")), given(job["source"], test.get("when")), None
         error = stopped if is_main else one.run(source)
         # It stopped after making its functions, so they can still be asked.
         if error and job.get("each") and run and not error["name"].endswith("Limit"): before, error = error, None

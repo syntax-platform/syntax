@@ -273,6 +273,13 @@ describe('Python', () => {
     expect(python(guess, [{ types: ['4'], prints: 'Too high' }]).right).toBe(false)
   })
 
+  it('gives a test the numbers it says chance gives, however random was brought in', () => {
+    const game = 'import random\nsecret = random.randint(1, 10)\nguess = 0\nwhile guess != secret:\n    guess = int(input("Guess: "))\n    if guess < secret:\n        print("Too low")\nprint("Got it")'
+    expect(python(game, [{ random: [7], types: ['5', '7'], prints: 'Too low\nGot it' }, { random: [3], types: ['3'], prints: 'Got it' }]).right).toBe(true)
+    expect(python(game, [{ random: [4], types: ['3', '4'], prints: 'Too high\nGot it' }]).right).toBe(false)
+    expect(python('from random import choice\nprint(choice(["a", "b"]))', [{ random: ['b'], prints: 'b' }]).right).toBe(true)
+  })
+
   it('takes any program of their own that asks and answers', () => {
     const own = (code: string) => python(code, [{ types: ['7', '7'] }]).note
     expect(own('a = input("Best pet? ")\nb = int(input("How many? "))\nif b > 5:\n    print("Wow")\nelse:\n    print("Nice")')).toBe('')

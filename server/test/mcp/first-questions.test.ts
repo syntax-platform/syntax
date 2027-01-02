@@ -43,11 +43,11 @@ it('asks in a card where the chat shows cards, and tells the AI not to repeat it
   await client.close()
 })
 
-it('asks in steps where there is no card: Syntax or not, what they would learn, the length, and never what was already said', async () => {
+it('asks in steps where there is no card: Syntax or not, the length, what they would learn, and never what was already said', async () => {
   const { client, call } = await host('Gemini', false)
   assert.ok(!(await client.listTools()).tools.some(tool => tool.name === START_COURSE))
   const asked = await call('plan_course', { ...about, request: 'open' })
-  assert.match(asked.text, /1\. If they did not name Syntax, ask: "Do you want to make this a Syntax course\?"[\s\S]*2\. Show what they would learn[\s\S]*What do you know about percentages already[\s\S]*Does this sound good\?[\s\S]*3\. Ask: "How long should it be\? Short \(5 minutes\), medium \(15\)/)
+  assert.match(asked.text, /1\. If they did not name Syntax, ask: "Do you want to make this a Syntax course\?"[\s\S]*2\. Ask: "How long should it be\? Short \(5 minutes\), medium \(15\)[\s\S]*3\. Show what they would learn: one bullet for each lesson the length holds, 2 at most for short or 5 at most for medium[\s\S]*What do you know about percentages already[\s\S]*Does this sound good\?/)
   assert.equal(asked.data!.text, asked.text)
   const half = await call('plan_course', { ...about, experience: 'some' })
   assert.doesNotMatch(half.text, /What do you know about/)
