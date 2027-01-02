@@ -20,8 +20,9 @@ const signAt = (match: RegExpExecArray | null) => {
   const before = match[1]?.length ?? 0
   return { at: match.index + before, length: match[0].length - before }
 }
+/** Whatever draws a picture on a page says so with `data-picture`. */
 const PICTURES: readonly [name: RegExp, where: string][] = [
-  [/^(?:graph|picture|drawing|diagram|figure|lines|curve)$/, '[data-plane], [data-testid*="graph"], canvas:not(.sx-robot-ink *), svg[role="img"], figure'],
+  [/^(?:graph|picture|drawing|diagram|figure|lines|curve)$/, '[data-picture]'],
   [/^table$/, '.sx-lesson-table, table'],
 ]
 const PLACE = /^\$?\(\s*([-−]?\d+(?:\.\d+)?)\s*,\s*([-−]?\d+(?:\.\d+)?)\s*\)\$?[.,;:!?]*$/

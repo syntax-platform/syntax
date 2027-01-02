@@ -352,7 +352,7 @@ function useOwnFirst(evaluation: PageAnswer['evaluation'], drawable: boolean): b
 function Content({ item, drawn, asked }: { item: PageContent; drawn: Drawn; asked?: PageContext }) {
   if ('text' in item) return <Facts text={item.text} />
   if ('motion' in item) return (
-    <div data-testid="page-graph"><DesignedGraph id={item.motion} /></div>
+    <div data-picture data-testid="page-graph"><DesignedGraph id={item.motion} /></div>
   )
   if ('picture' in item) return <img className="sx-page-picture" src={item.picture} alt={item.alt} />
   if ('figure' in item) {

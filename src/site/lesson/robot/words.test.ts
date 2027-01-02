@@ -33,3 +33,11 @@ it('finds what a sentence that is only said names', () => {
   expect(named({ on: 'place', x: 2, y: 50 })).toBeNull()
   expect(named({ on: 'words', words: 'something else' })).toBeNull()
 })
+
+it('shows the whole picture that a word names, whatever draws it', () => {
+  const on = page('<div class="sx-page-text"><p>Look at the graph now.</p></div><i data-picture></i><div data-picture data-testid="anything"><svg data-picture></svg></div>')
+  const words = aloud('Look at the graph now.')[0]!.words, wide = on.querySelector<HTMLElement>('div[data-picture]')!
+  wide.getBoundingClientRect = () => new DOMRect(20, 40, 300, 200)
+  const [row] = placesOf(aloud('Look at the graph now.'), wordsOn(on))
+  expect([...thingsIn(on, FROM, words, row!)]).toEqual([[3, { box: { x: 20, y: 40, w: 300, h: 200 }, large: true }]])
+})

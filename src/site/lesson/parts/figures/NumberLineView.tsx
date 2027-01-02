@@ -53,7 +53,7 @@ export function NumberLineView({ line, said, look, missed = [] }: { line: Number
   if (picking) {
     const { on, asked: against, part: right } = picking.placed
     return (
-      <figure className="sx-line" data-testid="number-line" data-look={look}>
+      <figure className="sx-line" data-picture data-testid="number-line" data-look={look}>
         <span className="sx-line-words" role="img" aria-label={lineInWords({ ...line, low: on.low, high: on.high })} />
         <Strip on={on} against={against} part={right} picking={picking} still={still} />
       </figure>
@@ -86,7 +86,7 @@ export function NumberLineView({ line, said, look, missed = [] }: { line: Number
   }
 
   return (
-    <figure className="sx-line" data-testid="number-line" data-look={asked && !now ? 'asking' : look} data-still={still || undefined} data-open={open || undefined}>
+    <figure className="sx-line" data-picture data-testid="number-line" data-look={asked && !now ? 'asking' : look} data-still={still || undefined} data-open={open || undefined}>
       <span className="sx-line-words" role="img" aria-label={lineInWords(line)} />
       <span className="sx-line-words" role="status">{look === 'asking' ? '' : landingInWords(line, said)}</span>
       <Line low={low} high={high} step={step} marks={stands} blocks={blocks} only={numbers} hidden={spot?.shown ? spot.at : undefined} up={upright} end={now && (between || !asked) ? offAt(now.landed) : undefined} above={turns.length ? (

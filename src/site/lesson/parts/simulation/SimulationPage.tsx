@@ -157,7 +157,7 @@ export function SimulationPage({ input, context }: { input: SimulationInput; con
   return (
     <div className="sx-lesson-group sx-simulation-page" data-testid="page-simulation">
       <Question text={input.prompt} />
-      <figure className="sx-simulation" data-testid="simulation" data-state={state}>
+      <figure className="sx-simulation" data-picture data-testid="simulation" data-state={state}>
         <div ref={whole} className="sx-simulation-whole" data-large={large || undefined}>
           {large && (
             <div className="sx-simulation-bar">
